@@ -32,7 +32,7 @@
         </div>
         <div>
           <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">
-            Редактор составов по ГОСТ
+            Редактор описаний и составов по ГОСТ
           </h1>
           <p class="text-xs text-slate-500">
             ГОСТ ИСО 1833 (текстиль) • ГОСТ Р ИСО 17131 (кожа и мех)
@@ -58,7 +58,7 @@
     <div class="bg-white rounded-xl border border-slate-200 p-4 mb-6 shadow-sm flex flex-wrap items-center justify-between gap-4">
       <div class="flex flex-wrap items-center gap-2">
         <button onclick="loadDemoData()" class="px-3 py-1.5 text-xs font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition">
-          Вставить тестовый пример
+          Вставить пример из вашей таблицы
         </button>
         <button onclick="clearAll()" class="px-3 py-1.5 text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
           Очистить всё
@@ -68,7 +68,7 @@
       <div id="statsBar" class="flex flex-wrap items-center gap-4 text-xs sm:text-sm">
         <span class="text-slate-500">Строк: <strong id="statTotal" class="text-slate-900">0</strong></span>
         <span class="text-emerald-600">ОК: <strong id="statOk">0</strong></span>
-        <span class="text-amber-600">Требуют внимания: <strong id="statWarn">0</strong></span>
+        <span class="text-amber-600">Требуют проверки: <strong id="statWarn">0</strong></span>
       </div>
     </div>
 
@@ -79,8 +79,8 @@
       <div class="lg:col-span-5 flex flex-col bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
         <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
           <div>
-            <h2 class="text-sm font-semibold text-slate-800">1. Вставьте столбец из Google Таблиц</h2>
-            <p class="text-xs text-slate-500">Выделите ячейки в таблице → Ctrl+C → вставьте ниже</p>
+            <h2 class="text-sm font-semibold text-slate-800">1. Вставьте строки из Google Таблиц</h2>
+            <p class="text-xs text-slate-500">Можно выделять сразу все столбцы строки или только описание</p>
           </div>
           <button onclick="pasteFromClipboard()" class="px-2.5 py-1 text-xs font-medium text-indigo-600 hover:bg-indigo-50 border border-indigo-200 rounded-md transition">
             Вставить (Ctrl+V)
@@ -91,14 +91,14 @@
           id="rawInput"
           rows="16"
           oninput="processInput()"
-          placeholder="Вставьте сюда скопированные строки из таблицы, например:&#10;80% х/б 20 пэ&#10;95% виск, 5% лайкра&#10;Нат. кожа&#10;70% экокожа / 30% полиэстер&#10;шерсть 60 акрил 30"
-          class="w-full flex-1 p-4 text-sm font-mono text-slate-800 focus:outline-none resize-none leading-relaxed"
+          placeholder="Вставьте сюда скопированные строки из таблицы (Ctrl+V)..."
+          class="w-full flex-1 p-4 text-xs font-mono text-slate-800 focus:outline-none resize-none leading-relaxed"
         ></textarea>
 
         <div class="px-4 py-2.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500">
           <label class="inline-flex items-center gap-2 cursor-pointer select-none">
             <input type="checkbox" id="skipHeaderCheck" onchange="processInput()" class="rounded text-indigo-600 focus:ring-indigo-500" />
-            <span>Первая строка — это заголовок столбца</span>
+            <span>Первая строка — заголовок</span>
           </label>
         </div>
       </div>
@@ -107,535 +107,19 @@
       <div class="lg:col-span-7 flex flex-col bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
         <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-sm font-semibold text-slate-800">2. Готовый результат по ГОСТ</h2>
-            <p class="text-xs text-slate-500">Скопируйте и вставьте обратно в Google Таблицу</p>
+            <h2 class="text-sm font-semibold text-slate-800">2. Готовый результат</h2>
+            <p class="text-xs text-slate-500">Выберите, в каком виде скопировать обратно в таблицу</p>
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
             <button
-              id="copyGostBtn"
-              onclick="copyResult('gostOnly')"
+              onclick="copyResult('fullRowReplaced')"
               class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm transition"
+              title="Скопировать все столбцы обратно, заменив описание на исправленное по ГОСТ"
             >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
-              </svg>
-              <span>Копировать «Состав по ГОСТ»</span>
+              <span>Копировать всю строку (с исправленным описанием)</span>
             </button>
 
             <button
-              id="copyAllBtn"
-              onclick="copyResult('allColumns')"
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg transition"
-              title="Скопировать 3 столбца: Состав по ГОСТ, Стандарт и Статус проверки"
-            >
-              <span>Копировать все 3 столбца</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- Таблица предпросмотра -->
-        <div class="flex-1 overflow-auto custom-scroll max-h-[520px]">
-          <table class="w-full text-left border-collapse text-sm">
-            <thead class="bg-slate-100/80 sticky top-0 text-xs font-semibold text-slate-600 border-b border-slate-200">
-              <tr>
-                <th class="py-2.5 px-3 w-10 text-center">#</th>
-                <th class="py-2.5 px-3">Исходник</th>
-                <th class="py-2.5 px-3">Состав по ГОСТ</th>
-                <th class="py-2.5 px-3">Стандарт</th>
-                <th class="py-2.5 px-3">Статус проверки</th>
-              </tr>
-            </thead>
-            <tbody id="resultTableBody" class="divide-y divide-slate-100">
-              <tr>
-                <td colspan="5" class="py-16 text-center text-slate-400 text-sm">
-                  Вставьте данные слева, чтобы увидеть результат
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-    </div>
-  </main>
-
-  <!-- Модальное окно словаря синонимов -->
-  <div id="dictModal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-50 p-4">
-    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-xl overflow-hidden">
-      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-        <div>
-          <h3 class="text-base font-bold text-slate-900">Словарь синонимов и сокращений</h3>
-          <p class="text-xs text-slate-500">Добавляйте сокращения менеджеров — они сохраняются в вашем браузере</p>
-        </div>
-        <button onclick="closeDictModal()" class="text-slate-400 hover:text-slate-600 p-1">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
-      </div>
-
-      <!-- Форма добавления нового правила -->
-      <div class="p-4 bg-slate-50 border-b border-slate-200 grid grid-cols-1 sm:grid-cols-12 gap-2">
-        <input
-          type="text"
-          id="newAliasInput"
-          placeholder="Как пишут менеджеры (напр.: микрофибра)"
-          class="sm:col-span-5 px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-500"
-        />
-        <input
-          type="text"
-          id="newGostInput"
-          placeholder="По ГОСТ (напр.: полиэстер)"
-          class="sm:col-span-4 px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-500"
-        />
-        <select
-          id="newStdSelect"
-          class="sm:col-span-3 px-2 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-indigo-500"
-        >
-          <option value="1833">ГОСТ ИСО 1833</option>
-          <option value="17131">ГОСТ Р ИСО 17131</option>
-        </select>
-        <div class="sm:col-span-12 flex justify-between items-center mt-1">
-          <button onclick="resetCustomDict()" class="text-xs text-slate-500 hover:text-rose-600">
-            Сбросить пользовательские правила
-          </button>
-          <button onclick="addCustomRule()" class="px-4 py-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg">
-            + Добавить правило
-          </button>
-        </div>
-      </div>
-
-      <!-- Список правил -->
-      <div class="p-4 overflow-y-auto custom-scroll flex-1 space-y-2" id="dictListContainer"></div>
-    </div>
-  </div>
-
-  <!-- Всплывающее уведомление -->
-  <div id="toast" class="fixed bottom-5 right-5 bg-slate-900 text-white text-sm px-4 py-2.5 rounded-xl shadow-lg transform translate-y-20 opacity-0 transition-all duration-200 pointer-events-none z-50">
-    Скопировано в буфер обмена!
-  </div>
-
-  <script>
-    // Базовый справочник синонимов
-    const DEFAULT_RULES = [
-      // Натуральные растительные (ГОСТ ИСО 1833)
-      { aliases: ["х/б", "хб", "хлопок", "коттон", "cotton"], gost: "хлопок", std: "1833" },
-      { aliases: ["лен", "лён", "linen", "flax"], gost: "лен", std: "1833" },
-      { aliases: ["бамбук", "bamboo"], gost: "бамбук", std: "1833" },
-      { aliases: ["конопля", "пенька", "hemp"], gost: "пенька", std: "1833" },
-      { aliases: ["джут", "jute"], gost: "джут", std: "1833" },
-
-      // Натуральные животные (ГОСТ ИСО 1833)
-      { aliases: ["шерсть", "wool", "меринос", "овчина"], gost: "шерсть", std: "1833" },
-      { aliases: ["кашемир", "cashmere"], gost: "кашемир", std: "1833" },
-      { aliases: ["шелк", "шёлк", "silk"], gost: "шелк", std: "1833" },
-      { aliases: ["ангора", "angora"], gost: "ангора", std: "1833" },
-      { aliases: ["мохер", "mohair"], gost: "мохер", std: "1833" },
-      { aliases: ["альпака", "alpaca"], gost: "альпака", std: "1833" },
-      { aliases: ["пух", "down"], gost: "пух", std: "1833" },
-      { aliases: ["перо", "feather"], gost: "перо", std: "1833" },
-
-      // Искусственные (целлюлозные) (ГОСТ ИСО 1833)
-      { aliases: ["вискоза", "виск", "viscose"], gost: "вискоза", std: "1833" },
-      { aliases: ["модал", "modal"], gost: "модал", std: "1833" },
-      { aliases: ["лиоцелл", "тенсел", "tencel", "lyocell"], gost: "лиоцелл", std: "1833" },
-      { aliases: ["ацетат", "acetate"], gost: "ацетат", std: "1833" },
-      { aliases: ["триацетат", "triacetate"], gost: "триацетат", std: "1833" },
-
-      // Синтетические (ГОСТ ИСО 1833)
-      { aliases: ["п/э", "пэ", "полиэстер", "полиэфир", "лавсан", "polyester", "pes"], gost: "полиэстер", std: "1833" },
-      { aliases: ["п/а", "па", "полиамид", "нейлон", "капрон", "polyamide", "nylon"], gost: "полиамид", std: "1833" },
-      { aliases: ["эластан", "лайкра", "спандекс", "elastane", "lycra", "spandex", "ea"], gost: "эластан", std: "1833" },
-      { aliases: ["акрил", "пан", "полиакрилонитрил", "acrylic", "pan"], gost: "акрил", std: "1833" },
-      { aliases: ["полипропилен", "пп", "polypropylene", "pp"], gost: "полипропилен", std: "1833" },
-      { aliases: ["полиуретан", "пу", "polyurethane", "pu"], gost: "полиуретан", std: "1833" },
-
-      // Кожа и мех (ГОСТ Р ИСО 17131)
-      { aliases: ["нат. кожа", "нат кожа", "натуральная кожа", "кожа нат", "кожа нат.", "кожа", "leather"], gost: "натуральная кожа", std: "17131" },
-      { aliases: ["спилок", "split"], gost: "спилок", std: "17131" },
-      { aliases: ["иск. кожа", "иск кожа", "искусственная кожа", "экокожа", "эко-кожа", "кожзам", "faux leather"], gost: "искусственная кожа", std: "17131" },
-      { aliases: ["замша", "suede"], gost: "замша (натуральная кожа)", std: "17131" },
-      { aliases: ["нубук", "nubuck"], gost: "нубук (натуральная кожа)", std: "17131" },
-      { aliases: ["нат. мех", "нат мех", "натуральный мех", "мех нат", "мех нат."], gost: "натуральный мех", std: "17131" },
-      { aliases: ["иск. мех", "иск мех", "искусственный мех", "мех иск", "мех иск."], gost: "искусственный мех", std: "17131" }
-    ];
-
-    let customRules = JSON.parse(localStorage.getItem("gost_custom_rules") || "[]");
-    let currentProcessedRows = [];
-
-    function getAllRules() {
-      return [...customRules, ...DEFAULT_RULES];
-    }
-
-    function normalizeMaterial(rawName) {
-      const cleaned = rawName
-        .toLowerCase()
-        .replace(/[,;()–—-]+/g, " ")
-        .replace(/\s+/g, " ")
-        .trim();
-
-      const rules = getAllRules();
-      for (const rule of rules) {
-        for (const alias of rule.aliases) {
-          const escaped = alias.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-          const regex = new RegExp(`(^|\\s)${escaped}(\\s|$)`, "i");
-          if (regex.test(cleaned) || cleaned === alias.toLowerCase()) {
-            return { name: rule.gost, std: rule.std };
-          }
-        }
-      }
-
-      return { name: `[НЕИЗВЕСТНО: ${cleaned}]`, std: "UNKNOWN" };
-    }
-
-    function parseLine(rawLine) {
-      const text = rawLine.trim();
-      if (!text) {
-        return { raw: "", gost: "", std: "", status: "", type: "empty" };
-      }
-
-      const items = [];
-
-      // Паттерн 1: Сначала число, потом название ("80% хлопок", "20 пэ")
-      const pctFirstRegex = /(\d+(?:[.,]\d+)?)\s*%?\s*([а-яА-ЯёЁa-zA-Z./\-\s]+?)(?=\d+(?:[.,]\d+)?\s*%?|$|,|;|\/)/g;
-      // Паттерн 2: Сначала название, потом число ("шерсть 60%", "акрил 40")
-      const nameFirstRegex = /([а-яА-ЯёЁa-zA-Z./\-\s]+?)\s*(\d+(?:[.,]\d+)?)\s*%?(?=$|,|;|\/)/g;
-
-      let match;
-      while ((match = pctFirstRegex.exec(text)) !== null) {
-        const pct = parseFloat(match[1].replace(",", "."));
-        const name = match[2].trim();
-        if (name && !isNaN(pct)) {
-          items.push({ pct, name });
-        }
-      }
-
-      if (items.length === 0) {
-        while ((match = nameFirstRegex.exec(text)) !== null) {
-          const name = match[1].trim();
-          const pct = parseFloat(match[2].replace(",", "."));
-          if (name && !isNaN(pct)) {
-            items.push({ pct, name });
-          }
-        }
-      }
-
-      // Если процентов вообще нет (например: "Нат. кожа" или "100% хлопок" без цифр -> "Хлопок")
-      if (items.length === 0) {
-        const norm = normalizeMaterial(text);
-        const stdLabel =
-          norm.std === "17131"
-            ? "ГОСТ Р ИСО 17131"
-            : norm.std === "1833"
-            ? "ГОСТ ИСО 1833"
-            : "Не определен";
-        const status =
-          norm.std !== "UNKNOWN" ? "ОК (без %)" : "Не распознан материал";
-        return {
-          raw: text,
-          gost: norm.name,
-          std: stdLabel,
-          status: status,
-          type: norm.std !== "UNKNOWN" ? "ok" : "warn"
-        };
-      }
-
-      const parsed = [];
-      const stds = new Set();
-      let hasUnknown = false;
-
-      for (const item of items) {
-        const norm = normalizeMaterial(item.name);
-        if (norm.std === "UNKNOWN") {
-          hasUnknown = true;
-        } else {
-          stds.add(norm.std);
-        }
-        parsed.push({ pct: item.pct, name: norm.name });
-      }
-
-      // Сортировка по убыванию массовой доли (ГОСТ ИСО 1833)
-      parsed.sort((a, b) => b.pct - a.pct);
-
-      let totalPct = 0;
-      const formattedParts = parsed.map((comp) => {
-        totalPct += comp.pct;
-        const pctFormatted = Number.isInteger(comp.pct)
-          ? String(comp.pct)
-          : String(comp.pct).replace(".", ",");
-        return `${pctFormatted} % ${comp.name}`;
-      });
-
-      const gostResult = formattedParts.join(", ");
-
-      let stdLabel = "Не определен";
-      if (stds.has("17131") && stds.has("1833")) {
-        stdLabel = "ГОСТ ИСО 1833 + ГОСТ Р ИСО 17131";
-      } else if (stds.has("17131")) {
-        stdLabel = "ГОСТ Р ИСО 17131";
-      } else if (stds.has("1833")) {
-        stdLabel = "ГОСТ ИСО 1833";
-      }
-
-      const warnings = [];
-      const roundedTotal = Math.round(totalPct * 100) / 100;
-      if (roundedTotal !== 100) {
-        warnings.push(`Сумма = ${roundedTotal}% (не 100%)`);
-      }
-      if (hasUnknown) {
-        warnings.push("Нераспознанный материал");
-      }
-
-      return {
-        raw: text,
-        gost: gostResult,
-        std: stdLabel,
-        status: warnings.length === 0 ? "ОК" : warnings.join("; "),
-        type: warnings.length === 0 ? "ok" : "warn"
-      };
-    }
-
-    function processInput() {
-      const rawText = document.getElementById("rawInput").value;
-      const skipHeader = document.getElementById("skipHeaderCheck").checked;
-      const tbody = document.getElementById("resultTableBody");
-
-      if (!rawText.trim()) {
-        currentProcessedRows = [];
-        tbody.innerHTML = `
-          <tr>
-            <td colspan="5" class="py-16 text-center text-slate-400 text-sm">
-              Вставьте данные слева, чтобы увидеть результат
-            </td>
-          </tr>`;
-        updateStats(0, 0, 0);
-        return;
-      }
-
-      // Убираем финальный перенос строки, который часто добавляет Google Sheets
-      const lines = rawText.replace(/\r?\n$/, "").split(/\r?\n/);
-      currentProcessedRows = [];
-
-      let okCount = 0;
-      let warnCount = 0;
-      let totalCount = 0;
-
-      const rowsHtml = lines.map((line, index) => {
-        // Если вставили несколько столбцов, берем первый непустой или соединяем
-        const cellText = line.split("\t")[0];
-
-        if (index === 0 && skipHeader) {
-          const headerRow = {
-            raw: cellText,
-            gost: "Состав по ГОСТ",
-            std: "Применимый стандарт",
-            status: "Статус проверки",
-            type: "header"
-          };
-          currentProcessedRows.push(headerRow);
-          return `
-            <tr class="bg-indigo-50/60 font-semibold text-slate-700 text-xs">
-              <td class="py-2 px-3 text-center text-slate-400">—</td>
-              <td class="py-2 px-3">${escapeHtml(cellText)}</td>
-              <td class="py-2 px-3 text-indigo-700">Состав по ГОСТ</td>
-              <td class="py-2 px-3 text-indigo-700">Применимый стандарт</td>
-              <td class="py-2 px-3 text-indigo-700">Статус проверки</td>
-            </tr>`;
-        }
-
-        const res = parseLine(cellText);
-        currentProcessedRows.push(res);
-
-        if (res.type !== "empty") {
-          totalCount++;
-          if (res.type === "ok") okCount++;
-          else warnCount++;
-        }
-
-        const badgeHtml =
-          res.type === "empty"
-            ? `<span class="text-slate-300">—</span>`
-            : res.type === "ok"
-            ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">${escapeHtml(res.status)}</span>`
-            : `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200">${escapeHtml(res.status)}</span>`;
-
-        return `
-          <tr class="hover:bg-slate-50/80 transition">
-            <td class="py-2 px-3 text-center text-xs text-slate-400">${index + 1}</td>
-            <td class="py-2 px-3 text-xs text-slate-500 max-w-[160px] truncate" title="${escapeHtml(res.raw)}">${escapeHtml(res.raw)}</td>
-            <td class="py-2 px-3 font-medium text-slate-900">${escapeHtml(res.gost)}</td>
-            <td class="py-2 px-3 text-xs text-slate-600">${escapeHtml(res.std)}</td>
-            <td class="py-2 px-3">${badgeHtml}</td>
-          </tr>`;
-      });
-
-      tbody.innerHTML = rowsHtml.join("");
-      updateStats(totalCount, okCount, warnCount);
-    }
-
-    function updateStats(total, ok, warn) {
-      document.getElementById("statTotal").textContent = total;
-      document.getElementById("statOk").textContent = ok;
-      document.getElementById("statWarn").textContent = warn;
-    }
-
-    async function copyResult(mode) {
-      if (currentProcessedRows.length === 0) {
-        showToast("Нет данных для копирования");
-        return;
-      }
-
-      let tsvLines = [];
-      if (mode === "gostOnly") {
-        tsvLines = currentProcessedRows.map((r) => r.gost);
-      } else {
-        tsvLines = currentProcessedRows.map((r) => `${r.gost}\t${r.std}\t${r.status}`);
-      }
-
-      const output = tsvLines.join("\n");
-
-      try {
-        await navigator.clipboard.writeText(output);
-        showToast(
-          mode === "gostOnly"
-            ? "Столбец «Состав по ГОСТ» скопирован! Вставьте в таблицу (Ctrl+V)"
-            : "Все 3 столбца скопированы! Вставьте в таблицу (Ctrl+V)"
-        );
-      } catch (err) {
-        // Fallback для старых браузеров / iframe
-        const temp = document.createElement("textarea");
-        temp.value = output;
-        document.body.appendChild(temp);
-        temp.select();
-        document.execCommand("copy");
-        document.body.removeChild(temp);
-        showToast("Скопировано! Вставьте в Google Таблицу (Ctrl+V)");
-      }
-    }
-
-    async function pasteFromClipboard() {
-      try {
-        const text = await navigator.clipboard.readText();
-        document.getElementById("rawInput").value = text;
-        processInput();
-        showToast("Данные вставлены из буфера обмена");
-      } catch (err) {
-        document.getElementById("rawInput").focus();
-        showToast("Нажмите Ctrl+V в левом окне для вставки");
-      }
-    }
-
-    function loadDemoData() {
-      const demo = [
-        "20% п/э, 80% х/б",
-        "95% виск 5% лайкра",
-        "Нат. кожа",
-        "70% экокожа / 30% полиэстер",
-        "шерсть 60 акрил 30",
-        "100% коттон"
-      ].join("\n");
-      document.getElementById("rawInput").value = demo;
-      processInput();
-    }
-
-    function clearAll() {
-      document.getElementById("rawInput").value = "";
-      processInput();
-    }
-
-    function showToast(msg) {
-      const toast = document.getElementById("toast");
-      toast.textContent = msg;
-      toast.classList.remove("translate-y-20", "opacity-0");
-      setTimeout(() => {
-        toast.classList.add("translate-y-20", "opacity-0");
-      }, 2800);
-    }
-
-    function escapeHtml(str) {
-      if (!str) return "";
-      return str
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
-
-    // --- Управление словарем ---
-    function openDictModal() {
-      renderDictList();
-      const modal = document.getElementById("dictModal");
-      modal.classList.remove("hidden");
-      modal.classList.add("flex");
-    }
-
-    function closeDictModal() {
-      const modal = document.getElementById("dictModal");
-      modal.classList.add("hidden");
-      modal.classList.remove("flex");
-    }
-
-    function renderDictList() {
-      const container = document.getElementById("dictListContainer");
-      const all = getAllRules();
-      container.innerHTML = all
-        .map((rule, idx) => {
-          const isCustom = idx < customRules.length;
-          return `
-            <div class="flex items-center justify-between p-2.5 rounded-lg border ${
-              isCustom ? "bg-indigo-50/40 border-indigo-200" : "bg-white border-slate-200"
-            } text-xs">
-              <div>
-                <span class="font-semibold text-slate-900">${escapeHtml(rule.gost)}</span>
-                <span class="ml-2 px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">ГОСТ ${rule.std}</span>
-                <div class="text-slate-500 mt-0.5">Синонимы: ${escapeHtml(rule.aliases.join(", "))}</div>
-              </div>
-              ${
-                isCustom
-                  ? `<button onclick="deleteCustomRule(${idx})" class="text-rose-600 hover:underline px-2">Удалить</button>`
-                  : `<span class="text-slate-400">Базовый</span>`
-              }
-            </div>`;
-        })
-        .join("");
-    }
-
-    function addCustomRule() {
-      const aliasVal = document.getElementById("newAliasInput").value.trim().toLowerCase();
-      const gostVal = document.getElementById("newGostInput").value.trim().toLowerCase();
-      const stdVal = document.getElementById("newStdSelect").value;
-
-      if (!aliasVal || !gostVal) {
-        showToast("Заполните оба поля");
-        return;
-      }
-
-      const aliases = aliasVal.split(",").map((s) => s.trim()).filter(Boolean);
-      customRules.unshift({ aliases, gost: gostVal, std: stdVal });
-      localStorage.setItem("gost_custom_rules", JSON.stringify(customRules));
-
-      document.getElementById("newAliasInput").value = "";
-      document.getElementById("newGostInput").value = "";
-      renderDictList();
-      processInput();
-      showToast("Правило добавлено в словарь");
-    }
-
-    function deleteCustomRule(index) {
-      customRules.splice(index, 1);
-      localStorage.setItem("gost_custom_rules", JSON.stringify(customRules));
-      renderDictList();
-      processInput();
-    }
-
-    function resetCustomDict() {
-      customRules = [];
-      localStorage.removeItem("gost_custom_rules");
-      renderDictList();
-      processInput();
-      showToast("Пользовательские правила очищены");
-    }
-  </script>
-</body>
-</html>
+              onclick="copyResult('descOnly')"
+              class
