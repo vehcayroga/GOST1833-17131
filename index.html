@@ -3,123 +3,622 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Стандартизатор составов по ГОСТ ИСО 1833 и ГОСТ Р ИСО 17131</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <title>Редактор составов по ГОСТ ИСО 1833 и ГОСТ Р ИСО 17131</title>
   <style>
+    * { box-sizing: border-box; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: #f8fafc;
+      color: #1e293b;
     }
-    textarea::-webkit-scrollbar,
-    .custom-scroll::-webkit-scrollbar {
-      width: 8px;
-      height: 8px;
+    header {
+      background: #ffffff;
+      border-bottom: 1px solid #e2e8f0;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
     }
-    textarea::-webkit-scrollbar-thumb,
-    .custom-scroll::-webkit-scrollbar-thumb {
-      background-color: #cbd5e1;
-      border-radius: 4px;
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      background: #4f46e5;
+      color: #fff;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 8px 10px;
+      border-radius: 8px;
     }
+    h1 { margin: 0; font-size: 17px; }
+    .subtitle { margin: 2px 0 0; font-size: 12px; color: #64748b; }
+    .container { max-width: 1400px; margin: 20px auto; padding: 0 20px; }
+    .toolbar {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .btn {
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: #334155;
+      padding: 7px 12px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:hover { background: #f1f5f9; }
+    .btn-primary {
+      background: #4f46e5;
+      color: #fff;
+      border-color: #4f46e5;
+    }
+    .btn-primary:hover { background: #4338ca; }
+    .stats { font-size: 13px; display: flex; gap: 16px; }
+    .grid {
+      display: grid;
+      grid-template-columns: 5fr 7fr;
+      gap: 18px;
+    }
+    @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-height: 520px;
+    }
+    .card-header {
+      background: #f8fafc;
+      border-bottom: 1px solid #e2e8f0;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .card-title { font-weight: 700; font-size: 14px; margin: 0; }
+    .card-sub { font-size: 11px; color: #64748b; margin: 2px 0 0; }
+    textarea {
+      width: 100%;
+      flex: 1;
+      border: none;
+      padding: 14px;
+      font-family: Consolas, Monaco, monospace;
+      font-size: 12px;
+      line-height: 1.5;
+      resize: none;
+      outline: none;
+    }
+    .table-wrap { flex: 1; overflow: auto; max-height: 540px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: left; }
+    th {
+      background: #f1f5f9;
+      position: sticky;
+      top: 0;
+      padding: 9px 10px;
+      border-bottom: 1px solid #e2e8f0;
+      color: #475569;
+    }
+    td { padding: 8px 10px; border-bottom: 1px solid #f1f5f9; vertical-align: top; }
+    .badge-ok {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 99px;
+      background: #dcfce7;
+      color: #166534;
+      font-weight: 600;
+      font-size: 11px;
+    }
+    .badge-warn {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 99px;
+      background: #fef3c7;
+      color: #92400e;
+      font-weight: 600;
+      font-size: 11px;
+    }
+    .error-banner {
+      display: none;
+      background: #fee2e2;
+      color: #991b1b;
+      padding: 10px 16px;
+      font-size: 13px;
+      border-bottom: 1px solid #fecaca;
+    }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      opacity: 0;
+      transition: opacity 0.2s;
+      pointer-events: none;
+    }
+    .toast.show { opacity: 1; }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+<body>
 
-  <!-- Шапка -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-10">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-      <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-sm shadow-sm">
-          ГОСТ
-        </div>
+<div id="errBanner" class="error-banner"></div>
+
+<header>
+  <div class="brand">
+    <div class="logo">ГОСТ</div>
+    <div>
+      <h1>Редактор составов по ГОСТ ИСО 1833 и ГОСТ Р ИСО 17131</h1>
+      <p class="subtitle">Автоматическое приведение описаний из Google Таблиц к требованиям стандартов</p>
+    </div>
+  </div>
+  <button class="btn" onclick="openDict()">Словарь синонимов</button>
+</header>
+
+<div class="container">
+  <div class="toolbar">
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button class="btn btn-primary" onclick="loadDemo()">Загрузить тестовый пример</button>
+      <button class="btn" onclick="clearAll()">Очистить</button>
+    </div>
+    <div class="stats">
+      <span>Всего строк: <strong id="stTotal">0</strong></span>
+      <span style="color:#166534;">ОК: <strong id="stOk">0</strong></span>
+      <span style="color:#92400e;">Проверить: <strong id="stWarn">0</strong></span>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <div class="card-header">
         <div>
-          <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">
-            Редактор описаний и составов по ГОСТ
-          </h1>
-          <p class="text-xs text-slate-500">
-            ГОСТ ИСО 1833 (текстиль) • ГОСТ Р ИСО 17131 (кожа и мех)
-          </p>
+          <p class="card-title">1. Исходные строки из Google Таблиц</p>
+          <p class="card-sub">Выделите строки в таблице → Ctrl+C → вставьте сюда (Ctrl+V)</p>
         </div>
+        <button class="btn" onclick="pasteText()">Вставить (Ctrl+V)</button>
       </div>
-
-      <div class="flex items-center gap-2">
-        <button onclick="openDictModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
-          <svg class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-          </svg>
-          <span>Словарь синонимов</span>
-        </button>
-      </div>
-    </div>
-  </header>
-
-  <!-- Основной контент -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
-    
-    <!-- Панель быстрых действий и статистика -->
-    <div class="bg-white rounded-xl border border-slate-200 p-4 mb-6 shadow-sm flex flex-wrap items-center justify-between gap-4">
-      <div class="flex flex-wrap items-center gap-2">
-        <button onclick="loadDemoData()" class="px-3 py-1.5 text-xs font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition">
-          Вставить пример из вашей таблицы
-        </button>
-        <button onclick="clearAll()" class="px-3 py-1.5 text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
-          Очистить всё
-        </button>
-      </div>
-
-      <div id="statsBar" class="flex flex-wrap items-center gap-4 text-xs sm:text-sm">
-        <span class="text-slate-500">Строк: <strong id="statTotal" class="text-slate-900">0</strong></span>
-        <span class="text-emerald-600">ОК: <strong id="statOk">0</strong></span>
-        <span class="text-amber-600">Требуют проверки: <strong id="statWarn">0</strong></span>
-      </div>
+      <textarea id="rawInput" oninput="run()" placeholder="Вставьте строки из таблицы сюда..."></textarea>
     </div>
 
-    <!-- Две колонки: Ввод и Результат -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-      
-      <!-- Левая колонка: Ввод из Google Таблиц -->
-      <div class="lg:col-span-5 flex flex-col bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-          <div>
-            <h2 class="text-sm font-semibold text-slate-800">1. Вставьте строки из Google Таблиц</h2>
-            <p class="text-xs text-slate-500">Можно выделять сразу все столбцы строки или только описание</p>
-          </div>
-          <button onclick="pasteFromClipboard()" class="px-2.5 py-1 text-xs font-medium text-indigo-600 hover:bg-indigo-50 border border-indigo-200 rounded-md transition">
-            Вставить (Ctrl+V)
-          </button>
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <p class="card-title">2. Результат по ГОСТ</p>
+          <p class="card-sub">Выберите нужный формат для вставки обратно в таблицу</p>
         </div>
-
-        <textarea
-          id="rawInput"
-          rows="16"
-          oninput="processInput()"
-          placeholder="Вставьте сюда скопированные строки из таблицы (Ctrl+V)..."
-          class="w-full flex-1 p-4 text-xs font-mono text-slate-800 focus:outline-none resize-none leading-relaxed"
-        ></textarea>
-
-        <div class="px-4 py-2.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500">
-          <label class="inline-flex items-center gap-2 cursor-pointer select-none">
-            <input type="checkbox" id="skipHeaderCheck" onchange="processInput()" class="rounded text-indigo-600 focus:ring-indigo-500" />
-            <span>Первая строка — заголовок</span>
-          </label>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="copyOut('full')">Копировать всю строку</button>
+          <button class="btn" onclick="copyOut('desc')">Только описание</button>
+          <button class="btn" onclick="copyOut('comp')">Только состав</button>
         </div>
       </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:65px;">ID</th>
+              <th>Состав по ГОСТ</th>
+              <th style="width:140px;">Стандарт</th>
+              <th style="width:130px;">Статус</th>
+            </tr>
+          </thead>
+          <tbody id="tbody">
+            <tr>
+              <td colspan="4" style="text-align:center; padding:60px 10px; color:#94a3b8;">
+                Вставьте данные слева или нажмите «Загрузить тестовый пример»
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
 
-      <!-- Правая колонка: Результат для вставки обратно -->
-      <div class="lg:col-span-7 flex flex-col bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="text-sm font-semibold text-slate-800">2. Готовый результат</h2>
-            <p class="text-xs text-slate-500">Выберите, в каком виде скопировать обратно в таблицу</p>
-          </div>
+<!-- Простое модальное окно словаря -->
+<div id="dictModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.5); align-items:center; justify-content:center; padding:16px; z-index:50;">
+  <div style="background:#fff; border-radius:12px; max-width:600px; width:100%; max-height:80vh; display:flex; flex-direction:column; overflow:hidden;">
+    <div style="padding:14px 18px; border-bottom:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center;">
+      <strong>Добавить синоним в словарь</strong>
+      <button class="btn" onclick="closeDict()">Закрыть</button>
+    </div>
+    <div style="padding:14px 18px; background:#f8fafc; border-bottom:1px solid #e2e8f0; display:flex; gap:8px; flex-wrap:wrap;">
+      <input id="inAlias" placeholder="Как пишут (напр. виск)" style="flex:1; padding:7px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;" />
+      <input id="inGost" placeholder="По ГОСТ (напр. вискоза)" style="flex:1; padding:7px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;" />
+      <select id="inStd" style="padding:7px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;">
+        <option value="1833">ГОСТ ИСО 1833</option>
+        <option value="17131">ГОСТ Р ИСО 17131</option>
+        <option value="OTHER">Прочее</option>
+      </select>
+      <button class="btn btn-primary" onclick="addRule()">Добавить</button>
+    </div>
+    <div id="dictList" style="padding:14px 18px; overflow:auto; flex:1; font-size:12px;"></div>
+  </div>
+</div>
 
-          <div class="flex flex-wrap items-center gap-2">
-            <button
-              onclick="copyResult('fullRowReplaced')"
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm transition"
-              title="Скопировать все столбцы обратно, заменив описание на исправленное по ГОСТ"
-            >
-              <span>Копировать всю строку (с исправленным описанием)</span>
-            </button>
+<div id="toast" class="toast">Скопировано!</div>
 
-            <button
-              onclick="copyResult('descOnly')"
-              class
+<script>
+window.onerror = function(msg, url, line) {
+  var b = document.getElementById("errBanner");
+  b.style.display = "block";
+  b.textContent = "Ошибка скрипта (строка " + line + "): " + msg;
+};
+
+var DEFAULT_RULES = [
+  { a: ["х/б", "хб", "хлопок", "хлопка", "хлопковый", "коттон", "cotton"], g: "хлопок", s: "1833" },
+  { a: ["лен", "лён", "льна", "льняной", "linen", "flax"], g: "лен", s: "1833" },
+  { a: ["бамбук", "бамбука", "бамбуковое волокно", "bamboo"], g: "бамбук", s: "1833" },
+  { a: ["конопля", "пенька", "hemp"], g: "пенька", s: "1833" },
+  { a: ["джут", "jute"], g: "джут", s: "1833" },
+  { a: ["шерсть", "шерсти", "wool", "меринос", "овчина"], g: "шерсть", s: "1833" },
+  { a: ["кашемир", "кашемира", "cashmere"], g: "кашемир", s: "1833" },
+  { a: ["шелк", "шёлк", "шелка", "шёлка", "silk"], g: "шелк", s: "1833" },
+  { a: ["ангора", "ангоры", "angora"], g: "ангора", s: "1833" },
+  { a: ["мохер", "мохера", "mohair"], g: "мохер", s: "1833" },
+  { a: ["альпака", "альпаки", "alpaca"], g: "альпака", s: "1833" },
+  { a: ["пух", "гусиный пух", "утиный пух", "пуха", "down"], g: "пух", s: "1833" },
+  { a: ["перо", "пера", "feather"], g: "перо", s: "1833" },
+  { a: ["вискоза", "вискозы", "виск", "вискозное волокно", "viscose"], g: "вискоза", s: "1833" },
+  { a: ["модал", "модала", "modal"], g: "модал", s: "1833" },
+  { a: ["лиоцелл", "тенсел", "тенсель", "tencel", "lyocell"], g: "лиоцелл", s: "1833" },
+  { a: ["ацетат", "acetate"], g: "ацетат", s: "1833" },
+  { a: ["триацетат", "triacetate"], g: "триацетат", s: "1833" },
+  { a: ["п/э", "пэ", "полиэстер", "полиэстера", "полиэфир", "полиэфирное волокно", "лавсан", "синтепон", "синтепух", "polyester", "pes"], g: "полиэстер", s: "1833" },
+  { a: ["п/а", "па", "полиамид", "полиамида", "нейлон", "капрон", "polyamide", "nylon"], g: "полиамид", s: "1833" },
+  { a: ["эластан", "эластана", "лайкра", "спандекс", "elastane", "lycra", "spandex", "ea"], g: "эластан", s: "1833" },
+  { a: ["акрил", "акрила", "пан", "полиакрилонитрил", "acrylic", "pan"], g: "акрил", s: "1833" },
+  { a: ["полипропилен", "пп", "polypropylene", "pp"], g: "полипропилен", s: "1833" },
+  { a: ["полиуретан", "пу", "polyurethane", "pu"], g: "полиуретан", s: "1833" },
+  { a: ["нат. кожа", "нат кожа", "натуральная кожа", "кожа нат", "кожа нат.", "кожа", "leather"], g: "натуральная кожа", s: "17131" },
+  { a: ["спилок", "split"], g: "спилок", s: "17131" },
+  { a: ["иск. кожа", "иск кожа", "искусственная кожа", "экокожа", "эко-кожа", "кожзам", "faux leather"], g: "искусственная кожа", s: "17131" },
+  { a: ["замша", "suede"], g: "замша (натуральная кожа)", s: "17131" },
+  { a: ["нубук", "nubuck"], g: "нубук (натуральная кожа)", s: "17131" },
+  { a: ["нат. мех", "нат мех", "натуральный мех", "мех нат", "мех нат."], g: "натуральный мех", s: "17131" },
+  { a: ["иск. мех", "иск мех", "искусственный мех", "мех иск", "мех иск."], g: "искусственный мех", s: "17131" },
+  { a: ["целлюлоза", "первичная целлюлоза", "чистая целлюлоза"], g: "целлюлоза", s: "OTHER" },
+  { a: ["abs пластик", "abs-пластик", "абс-пластик", "пластик"], g: "АБС-пластик", s: "OTHER" },
+  { a: ["железо", "сталь", "резина"], g: "нетекстильный материал", s: "OTHER" }
+];
+
+var customRules = [];
+try {
+  customRules = JSON.parse(localStorage.getItem("gost_rules_v3") || "[]");
+} catch (e) {}
+
+var results = [];
+
+function getRules() {
+  return customRules.concat(DEFAULT_RULES);
+}
+
+function normMat(raw) {
+  var c = raw.toLowerCase().replace(/\(.*?\)/g, " ").replace(/[,;–—-]+/g, " ").replace(/\s+/g, " ").trim();
+  var rules = getRules();
+  for (var i = 0; i < rules.length; i++) {
+    var r = rules[i];
+    for (var j = 0; j < r.a.length; j++) {
+      var alias = r.a[j].toLowerCase();
+      if (c === alias || (" " + c + " ").indexOf(" " + alias + " ") !== -1) {
+        return { name: r.g, std: r.s };
+      }
+    }
+  }
+  return { name: "[НЕИЗВЕСТНО: " + c + "]", std: "UNKNOWN" };
+}
+
+function parseLayer(text) {
+  var items = [];
+  var re1 = /(\d+(?:[.,]\d+)?)\s*%\s*([а-яА-ЯёЁa-zA-Z./\-\s]+?)(?=\d+(?:[.,]\d+)?\s*%|$|,|;|\/|\.)/g;
+  var m;
+  while ((m = re1.exec(text)) !== null) {
+    var pct = parseFloat(m[1].replace(",", "."));
+    var name = m[2].trim();
+    if (name && !isNaN(pct)) items.push({ pct: pct, name: name });
+  }
+  if (items.length === 0) {
+    var re2 = /([а-яА-ЯёЁa-zA-Z./\-\s]+?)\s*(\d+(?:[.,]\d+)?)\s*%(?=$|,|;|\/|\.)/g;
+    while ((m = re2.exec(text)) !== null) {
+      var name2 = m[1].trim();
+      var pct2 = parseFloat(m[2].replace(",", "."));
+      if (name2 && !isNaN(pct2)) items.push({ pct: pct2, name: name2 });
+    }
+  }
+  if (items.length === 0) {
+    var nm = normMat(text);
+    return {
+      text: nm.name,
+      stds: nm.std !== "UNKNOWN" ? [nm.std] : [],
+      warns: nm.std === "UNKNOWN" ? ["Не распознан"] : []
+    };
+  }
+
+  var parsed = [];
+  var stds = [];
+  var hasUnk = false;
+  var total = 0;
+
+  for (var i = 0; i < items.length; i++) {
+    if (items[i].name.length < 2) continue;
+    var res = normMat(items[i].name);
+    if (res.std === "UNKNOWN") hasUnk = true;
+    else stds.push(res.std);
+    parsed.push({ pct: items[i].pct, name: res.name });
+    total += items[i].pct;
+  }
+
+  parsed.sort(function(a, b) { return b.pct - a.pct; });
+
+  var parts = parsed.map(function(p) {
+    var ps = (p.pct % 1 === 0) ? String(p.pct) : String(p.pct).replace(".", ",");
+    return ps + " % " + p.name;
+  });
+
+  var warns = [];
+  var rnd = Math.round(total * 100) / 100;
+  if (rnd !== 100 && parsed.length > 0) warns.push("Сумма " + rnd + "%");
+  if (hasUnk) warns.push("Неизвестный материал");
+
+  return { text: parts.join(", "), stds: stds, warns: warns };
+}
+
+function processDesc(desc) {
+  if (!desc || !desc.trim()) {
+    return { gost: "", updated: desc || "", std: "", status: "Пусто", ok: null };
+  }
+  var kwRe = /(состав(?:\s+сырья(?:\s+по\s+маркировке)?)?|материал)\s*[:\-–—]?\s*/i;
+  var kw = desc.match(kwRe);
+  if (!kw) {
+    return { gost: "—", updated: desc, std: "—", status: "Нет слова «состав»", ok: false };
+  }
+
+  var start = kw.index + kw[0].length;
+  var tail = desc.slice(start);
+  var stopRe = /(?:\.\s*|\,\s*|\;\s*|\s+)(?=(?:размер|цвет|возрастная\s+группа|упаковка|плотность|артикул|модель|торговая\s+марка)\b)/i;
+  var stop = tail.match(stopRe);
+
+  var rawBlock = stop ? tail.slice(0, stop.index) : tail;
+  var afterBlock = stop ? tail.slice(stop.index) : "";
+
+  var layerRe = /(ткань\s+верха|верх(?:\s*\(чехол\))?|подкладка|подклад|утеплитель|наполнитель|состав\s*1|состав\s*2|основная\s+ткань)\s*[:\-–—]?\s*/gi;
+  var layers = [];
+  var lm;
+  while ((lm = layerRe.exec(rawBlock)) !== null) {
+    layers.push(lm);
+  }
+
+  var outComp = "";
+  var stdMap = {};
+  var warns = [];
+
+  if (layers.length > 0) {
+    var lRes = [];
+    for (var i = 0; i < layers.length; i++) {
+      var cur = layers[i];
+      var nxt = layers[i + 1];
+      var lbl = cur[1].toLowerCase().trim();
+      if (lbl.indexOf("подклад") === 0) lbl = "подкладка";
+      if (lbl.indexOf("верх") === 0) lbl = "верх";
+      var cStart = cur.index + cur[0].length;
+      var cEnd = nxt ? nxt.index : rawBlock.length;
+      var chunk = rawBlock.slice(cStart, cEnd).replace(/[,;.\s]+$/, "").trim();
+      var p = parseLayer(chunk);
+      p.stds.forEach(function(s) { stdMap[s] = true; });
+      p.warns.forEach(function(w) { warns.push(lbl + ": " + w); });
+      lRes.push(lbl + ": " + p.text);
+    }
+    outComp = lRes.join("; ");
+  } else {
+    var clean = rawBlock.replace(/[,;.\s]+$/, "").trim();
+    var pSingle = parseLayer(clean);
+    pSingle.stds.forEach(function(s) { stdMap[s] = true; });
+    warns = pSingle.warns;
+    outComp = pSingle.text;
+  }
+
+  var updated = desc.slice(0, kw.index) + "состав: " + outComp + afterBlock;
+  var stdLabel = "Не определен";
+  if (stdMap["17131"] && stdMap["1833"]) stdLabel = "ГОСТ 1833 + 17131";
+  else if (stdMap["17131"]) stdLabel = "ГОСТ Р ИСО 17131";
+  else if (stdMap["1833"]) stdLabel = "ГОСТ ИСО 1833";
+  else if (stdMap["OTHER"]) stdLabel = "Нетекстиль";
+
+  return {
+    gost: outComp,
+    updated: updated,
+    std: stdLabel,
+    status: warns.length === 0 ? "ОК" : warns.join("; "),
+    ok: warns.length === 0
+  };
+}
+
+function run() {
+  var raw = document.getElementById("rawInput").value;
+  var tbody = document.getElementById("tbody");
+
+  if (!raw.trim()) {
+    results = [];
+    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; padding:60px 10px; color:#94a3b8;">Вставьте данные слева или нажмите «Загрузить тестовый пример»</td></tr>';
+    document.getElementById("stTotal").textContent = "0";
+    document.getElementById("stOk").textContent = "0";
+    document.getElementById("stWarn").textContent = "0";
+    return;
+  }
+
+  // Разбиваем на строки; если строка начинается с 5-значного ID (как 32921), склеиваем случайные внутренние переносы ячеек
+  var rawLines = raw.replace(/\r?\n$/, "").split(/\r?\n/);
+  var mergedLines = [];
+  for (var i = 0; i < rawLines.length; i++) {
+    var line = rawLines[i];
+    if (i > 0 && !/^\d{4,7}(\t|\s{2,})/.test(line) && /^\d{4,7}(\t|\s{2,})/.test(mergedLines[mergedLines.length - 1])) {
+      mergedLines[mergedLines.length - 1] += " " + line.trim();
+    } else {
+      mergedLines.push(line);
+    }
+  }
+
+  results = [];
+  var total = 0, ok = 0, warn = 0;
+  var html = [];
+
+  for (var idx = 0; idx < mergedLines.length; idx++) {
+    var ln = mergedLines[idx];
+    var cols = ln.indexOf("\t") !== -1 ? ln.split("\t") : ln.split(/\s{2,}/);
+    var descIdx = 0;
+    if (cols.length > 1) {
+      var maxL = -1;
+      for (var c = 0; c < cols.length; c++) {
+        if (cols[c].trim().length > maxL) {
+          maxL = cols[c].trim().length;
+          descIdx = c;
+        }
+      }
+    }
+
+    var idText = cols.length > 1 ? cols[0].trim() : String(idx + 1);
+    var descText = cols[descIdx] || "";
+    var res = processDesc(descText);
+
+    results.push({ cols: cols, descIdx: descIdx, updated: res.updated, gost: res.gost });
+
+    if (res.ok !== null) {
+      total++;
+      if (res.ok) ok++;
+      else warn++;
+    }
+
+    var badge = res.ok === null
+      ? '<span style="color:#94a3b8;">Пусто</span>'
+      : res.ok
+      ? '<span class="badge-ok">' + esc(res.status) + '</span>'
+      : '<span class="badge-warn">' + esc(res.status) + '</span>';
+
+    html.push(
+      "<tr>" +
+        "<td style='font-family:monospace; color:#64748b;'>" + esc(idText) + "</td>" +
+        "<td style='font-weight:600;'>" + esc(res.gost) + "</td>" +
+        "<td style='color:#475569;'>" + esc(res.std) + "</td>" +
+        "<td>" + badge + "</td>" +
+      "</tr>"
+    );
+  }
+
+  tbody.innerHTML = html.join("");
+  document.getElementById("stTotal").textContent = String(total);
+  document.getElementById("stOk").textContent = String(ok);
+  document.getElementById("stWarn").textContent = String(warn);
+}
+
+function copyOut(mode) {
+  if (!results.length) { showToast("Нет данных"); return; }
+  var out = results.map(function(r) {
+    if (mode === "full") {
+      var copyCols = r.cols.slice();
+      copyCols[r.descIdx] = r.updated;
+      return copyCols.join("\t");
+    }
+    if (mode === "desc") return r.updated;
+    return r.gost;
+  }).join("\n");
+
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(out).then(function() {
+      showToast("Скопировано! Вставьте в Google Таблицу (Ctrl+V)");
+    }).catch(function() { fallbackCopy(out); });
+  } else {
+    fallbackCopy(out);
+  }
+}
+
+function fallbackCopy(text) {
+  var ta = document.createElement("textarea");
+  ta.value = text;
+  document.body.appendChild(ta);
+  ta.select();
+  document.execCommand("copy");
+  document.body.removeChild(ta);
+  showToast("Скопировано! Вставьте в таблицу (Ctrl+V)");
+}
+
+function pasteText() {
+  if (navigator.clipboard && navigator.clipboard.readText) {
+    navigator.clipboard.readText().then(function(t) {
+      document.getElementById("rawInput").value = t;
+      run();
+    }).catch(function() {
+      document.getElementById("rawInput").focus();
+      showToast("Нажмите Ctrl+V в левом окне");
+    });
+  }
+}
+
+function loadDemo() {
+  document.getElementById("rawInput").value = [
+    "32921\t\tНужен протокол\tфутболка (фуфайка) с маркировкой: «RUSULTRAS». Артикул: RUS-288. Состав: 100% хлопок. Размер: ХL. Цвет: черный.",
+    "32867\t\tНужен протокол\tбюстгальтеры, с маркировкой «BRAMO», артикул RO009, размер XXL (95С), цвет бежевый, состав: верх - 53% эластан, 47% полиамид, подкладка - 46% полиамид, 19% хлопок, 18% модал, 10% шёлк, 7% эластан",
+    "32707\t\tНужен протокол\tсорочка нижняя с товарным знаком \"Amore de Carote\", артикул 155/80A (S), состав: 94% вискозное волокно, 6% спандекс, размер 40-44, цвет белый",
+    "31755\t\tНужен протокол\tПодушка \"Silver Goose\". Размер 50х70 арт. ПSG-1 торговая марка: Askona. состав: верх (чехол) – сатин (хлопок 100%) Наполнитель - 70% гусиный пух, 30% перо"
+  ].join("\n");
+  run();
+}
+
+function clearAll() {
+  document.getElementById("rawInput").value = "";
+  run();
+}
+
+function showToast(msg) {
+  var t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(function() { t.classList.remove("show"); }, 2800);
+}
+
+function esc(s) {
+  return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function openDict() {
+  renderDict();
+  document.getElementById("dictModal").style.display = "flex";
+}
+function closeDict() {
+  document.getElementById("dictModal").style.display = "none";
+}
+function renderDict() {
+  var all = getRules();
+  document.getElementById("dictList").innerHTML = all.map(function(r, i) {
+    return "<div style='padding:8px; border-bottom:1px solid #f1f5f9;'><strong>" + esc(r.g) + "</strong> (ГОСТ " + r.s + ") — " + esc(r.a.join(", ")) + "</div>";
+  }).join("");
+}
+function addRule() {
+  var a = document.getElementById("inAlias").value.trim().toLowerCase();
+  var g = document.getElementById("inGost").value.trim().toLowerCase();
+  var s = document.getElementById("inStd").value;
+  if (!a || !g) return;
+  customRules.unshift({ a: a.split(",").map(function(x){ return x.trim(); }), g: g, s: s });
+  try { localStorage.setItem("gost_rules_v3", JSON.stringify(customRules)); } catch (e) {}
+  document.getElementById("inAlias").value = "";
+  document.getElementById("inGost").value = "";
+  renderDict();
+  run();
+}
+</script>
+</body>
+</html>
