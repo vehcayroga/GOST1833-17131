@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ГОСТ ИСО 1833 / 17131 — Стандартизатор составов материалов</title>
+    <!-- Подключаем Tailwind CSS для современного делового интерфейса -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Подключаем SheetJS для работы с Excel (.xlsx, .xls) и CSV прямо в браузере -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <!-- Шрифт Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        /* Плавная анимация для Drag & Drop зоны */
+        .drop-zone-active {
+            border-color: #2563eb !important;
+            background-color: #eff6ff !important;
+        }
+        /* Стилизация полосы прокрутки для таблицы */
+        .table-container::-webkit-scrollbar {
+            height: 8px;
+            width: 8px;
+        }
+        .table-container::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 6px;
+        }
+        .table-container::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 6px;
+        }
+        .table-container::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Верхняя панель навигации -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="bg-blue-600 text-white p-2 rounded-xl shadow-sm">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold text-slate-900 leading-tight">ГОСТ Стандартизатор</h1>
+                    <p class="text-xs text-slate-500">ГОСТ ИСО 1833 (Текстиль) &bull; ГОСТ Р ИСО 17131 (Кожа / Мех)</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="openDictionaryModal()" class="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition">
+                    <svg class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+                    </svg>
+                    <span class="hidden sm:inline">Словарь синонимов</span>
+                    <span id="customDictBadge" class="hidden bg-blue-600 text-white text-xs px-1.5 py-0.5 rounded-full">0</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Основной контент -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- Уведомление (вместо alert) -->
+        <div id="toastNotification" class="hidden fixed bottom-5 right-5 z-50 max-w-md bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-3 transition-all">
+            <span id="toastMessage" class="text-sm font-medium"></span>
+        </div>
+
+        <!-- Верхний блок: Быстрая проверка строки и Загрузка файла -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            
+            <!-- Карточка 1: Загрузка таблицы -->
+            <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-base font-semibold text-slate-900">1. Пакетная обработка таблицы (Excel / CSV)</h2>
+                        <button onclick="loadDemoData()" class="text-xs font-medium text-blue-600 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition">
+                            Загрузить тестовый пример
+                        </button>
+                    </div>
+
+                    <!-- Зона Drag & Drop -->
+                    <div id="dropZone" class="border-2 border-dashed border-slate-300 rounded-xl p-6 text-center hover:border-blue-400 transition cursor-pointer bg-slate-50/50" onclick="document.getElementById('fileInput').click()">
+                        <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleFileSelect(event)">
+                        <div class="mx-auto w-12 h-12 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center mb-3">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                            </svg>
+                        </div>
+                        <p class="text-sm font-medium text-slate-800">Перетащите файл сюда или <span class="text-blue-600 underline">выберите на компьютере</span></p>
+                        <p class="text-xs text-slate-500 mt-1">Поддерживаются форматы .xlsx, .xls, .csv (обработка идет локально в браузере)</p>
+                        <p id="loadedFileName" class="text-xs font-semibold text-emerald-600 mt-2 hidden"></p>
+                    </div>
+                </div>
+
+                <!-- Настройка выбора столбца (появляется после загрузки файла) -->
+                <div id="columnSelectorBlock" class="hidden mt-4 pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="flex items-center gap-2 flex-1">
+                        <label for="columnSelect" class="text-sm font-medium text-slate-700 whitespace-nowrap">Столбец с составом:</label>
+                        <select id="columnSelect" onchange="processLoadedData()" class="w-full sm:w-auto flex-1 text-sm bg-slate-50 border border-slate-300 text-slate-900 rounded-xl px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                        </select>
+                    </div>
+                    <button onclick="downloadExcel()" class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-xl shadow-sm transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                        </svg>
+                        Скачать готовый Excel (.xlsx)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Карточка 2: Быстрая проверка одной строки -->
+            <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col justify-between">
+                <div>
+                    <h2 class="text-base font-semibold text-slate-900 mb-1">2. Быстрая проверка строки</h2>
+                    <p class="text-xs text-slate-500 mb-4">Введите текст менеджера для мгновенного перевода в формат ГОСТ</p>
+                    
+                    <div class="space-y-3">
+                        <div>
+                            <input type="text" id="quickInput" oninput="runQuickCheck()" placeholder="Например: 20% п/э, 80% х/б или нат. кожа" class="w-full text-sm bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                        </div>
+
+                        <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/80 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-medium text-slate-500">Результат по ГОСТ:</span>
+                                <button onclick="copyQuickResult()" class="text-xs text-blue-600 hover:text-blue-800 font-medium flex items-center gap-1">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                                    </svg>
+                                    Копировать
+                                </button>
+                            </div>
+                            <p id="quickResultText" class="text-sm font-semibold text-slate-900 min-h-[20px]">—</p>
+                            <div class="flex flex-wrap items-center gap-2 pt-1">
+                                <span id="quickStandardBadge" class="hidden text-xs font-medium px-2 py-0.5 rounded-md bg-blue-100 text-blue-800"></span>
+                                <span id="quickStatusBadge" class="hidden text-xs font-medium px-2 py-0.5 rounded-md"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Подсказки для быстрого клика -->
+                <div class="mt-4 pt-3 border-t border-slate-100">
+                    <span class="text-xs text-slate-400 block mb-1.5">Примеры для теста:</span>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button onclick="setQuickExample('20% п/э, 80% х/б')" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg transition">20% п/э, 80% х/б</button>
+                        <button onclick="setQuickExample('70% иск. кожа / 30% полиэстер')" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg transition">70% иск. кожа / 30% полиэстер</button>
+                        <button onclick="setQuickExample('шерсть 55,5% акрил 44,5%')" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg transition">шерсть 55,5% акрил 44,5%</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Секция предпросмотра таблицы -->
+        <div id="resultsSection" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <!-- Шапка таблицы со статистикой и фильтрами -->
+            <div class="p-5 border-b border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <h3 class="text-base font-semibold text-slate-900">Предпросмотр обработанной таблицы</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Компоненты отсортированы по убыванию массовой доли, добавлены пробелы перед %</p>
+                </div>
+
+                <!-- Фильтры -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="setFilter('all')" id="filterAll" class="px-3 py-1.5 text-xs font-medium rounded-xl bg-slate-900 text-white transition">
+                        Все (<span id="countAll">0</span>)
+                    </button>
+                    <button onclick="setFilter('ok')" id="filterOk" class="px-3 py-1.5 text-xs font-medium rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+                        ОК (<span id="countOk">0</span>)
+                    </button>
+                    <button onclick="setFilter('error')" id="filterError" class="px-3 py-1.5 text-xs font-medium rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+                        Требуют внимания (<span id="countError">0</span>)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Сама таблица -->
+            <div class="table-container overflow-x-auto max-h-[550px]">
+                <table class="w-full text-left border-collapse">
+                    <thead class="bg-slate-50 sticky top-0 z-10 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wider">
+                        <tr id="tableHeadRow"></tr>
+                    </thead>
+                    <tbody id="tableBody" class="divide-y divide-slate-200 text-sm"></tbody>
+                </table>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Модальное окно словаря синонимов -->
+    <div id="dictionaryModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-xl border border-slate-200">
+            <div class="p-5 border-b border-slate-200 flex items-center justify-between">
+                <div>
+                    <h3 class="text-lg font-bold text-slate-900">Словарь синонимов ГОСТ</h3>
+                    <p class="text-xs text-slate-500">Добавляйте сокращения менеджеров — они сохранятся в вашем браузере</p>
+                </div>
+                <button onclick="closeDictionaryModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Форма добавления своего синонима -->
+            <div class="p-5 bg-slate-50 border-b border-slate-200">
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                    <div class="sm:col-span-4">
+                        <label class="block text-xs font-medium text-slate-700 mb-1">Как пишет менеджер</label>
+                        <input type="text" id="newSynRaw" placeholder="напр.: футер или микрофибра" class="w-full text-sm bg-white border border-slate-300 rounded-xl px-3 py-2 outline-none focus:border-blue-500">
+                    </div>
+                    <div class="sm:col-span-4">
+                        <label class="block text-xs font-medium text-slate-700 mb-1">Название по ГОСТ</label>
+                        <input type="text" id="newSynGost" placeholder="напр.: хлопок или полиэстер" class="w-full text-sm bg-white border border-slate-300 rounded-xl px-3 py-2 outline-none focus:border-blue-500">
+                    </div>
+                    <div class="sm:col-span-4">
+                        <label class="block text-xs font-medium text-slate-700 mb-1">Стандарт</label>
+                        <div class="flex gap-2">
+                            <select id="newSynStd" class="w-full text-sm bg-white border border-slate-300 rounded-xl px-2.5 py-2 outline-none focus:border-blue-500">
+                                <option value="1833">ГОСТ ИСО 1833</option>
+                                <option value="17131">ГОСТ Р ИСО 17131</option>
+                            </select>
+                            <button onclick="addCustomSynonym()" class="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-xl transition shrink-0">
+                                +
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Список пользовательских и базовых синонимов -->
+            <div class="p-5 overflow-y-auto flex-1 space-y-4">
+                <div id="customSynonymsContainer" class="hidden">
+                    <h4 class="text-xs font-semibold uppercase tracking-wider text-blue-600 mb-2">Ваши добавленные правила</h4>
+                    <div id="customSynonymsList" class="space-y-1.5"></div>
+                </div>
+
+                <div>
+                    <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Встроенный справочник ГОСТ ИСО 1833 и ГОСТ Р ИСО 17131</h4>
+                    <div id="builtinSynonymsList" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs"></div>
+                </div>
+            </div>
+
+            <div class="p-4 border-t border-slate-200 flex justify-end">
+                <button onclick="closeDictionaryModal()" class="px-4 py-2 bg-slate-900 text-white text-sm font-medium rounded-xl hover:bg-slate-800 transition">
+                    Готово
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================================
+        // 1. СПРАВОЧНИК ВОЛОКОН И МАТЕРИАЛОВ (ГОСТ ИСО 1833 и ГОСТ Р ИСО 17131)
+        // ============================================================================
+        const BUILTIN_DICTIONARY = [
+            // Натуральные растительные (ГОСТ ИСО 1833)
+            { synonyms: ["х/б", "хб", "хлопок", "коттон", "cotton", "co"], gost: "хлопок", std: "1833" },
+            { synonyms: ["лен", "лён", "linen", "flax", "li"], gost: "лен", std: "1833" },
+            { synonyms: ["бамбук", "bamboo"], gost: "бамбук", std: "1833" },
+            { synonyms: ["конопля", "пенька", "hemp"], gost: "пенька", std: "1833" },
+            { synonyms: ["джут", "jute"], gost: "джут", std: "1833" },
+            { synonyms: ["рами", "ramie"], gost: "рами", std: "1833" },
+
+            // Натуральные животные (ГОСТ ИСО 1833)
+            { synonyms: ["шерсть", "wool", "меринос", "овчина", "wo"], gost: "шерсть", std: "1833" },
+            { synonyms: ["кашемир", "cashmere", "ws"], gost: "кашемир", std: "1833" },
+            { synonyms: ["шелк", "шёлк", "silk", "se"], gost: "шелк", std: "1833" },
+            { synonyms: ["ангора", "angora"], gost: "ангора", std: "1833" },
+            { synonyms: ["мохер", "mohair"], gost: "мохер", std: "1833" },
+            { synonyms: ["альпака", "alpaca"], gost: "альпака", std: "1833" },
+            { synonyms: ["верблюжья шерсть", "верблюд", "camel"], gost: "верблюжья шерсть", std: "1833" },
+            { synonyms: ["пух", "down"], gost: "пух", std: "1833" },
+            { synonyms: ["перо", "feather"], gost: "перо", std: "1833" },
+
+            // Искусственные целлюлозные (ГОСТ ИСО 1833)
+            { synonyms: ["вискоза", "виск", "viscose", "vi", "cv"], gost: "вискоза", std: "1833" },
+            { synonyms: ["модал", "modal", "cmd"], gost: "модал", std: "1833" },
+            { synonyms: ["лиоцелл", "тенсел", "tencel", "lyocell", "cly"], gost: "лиоцелл", std: "1833" },
+            { synonyms: ["ацетат", "acetate", "ca"], gost: "ацетат", std: "1833" },
+            { synonyms: ["триацетат", "triacetate", "cta"], gost: "триацетат", std: "1833" },
+            { synonyms: ["купро", "cupro", "cup"], gost: "купро", std: "1833" },
+
+            // Синтетические (ГОСТ ИСО 1833)
+            { synonyms: ["п/э", "пэ", "полиэстер", "полиэфир", "лавсан", "polyester", "pes", "pl"], gost: "полиэстер", std: "1833" },
+            { synonyms: ["п/а", "па", "полиамид", "нейлон", "капрон", "polyamide", "nylon", "pa"], gost: "полиамид", std: "1833" },
+            { synonyms: ["эластан", "лайкра", "спандекс", "elastane", "lycra", "spandex", "ea", "el"], gost: "эластан", std: "1833" },
+            { synonyms: ["акрил", "пан", "полиакрилонитрил", "acrylic", "pan", "pac"], gost: "акрил", std: "1833" },
+            { synonyms: ["модакрил", "modacrylic", "mac"], gost: "модакрил", std: "1833" },
+            { synonyms: ["полипропилен", "пп", "polypropylene", "pp"], gost: "полипропилен", std: "1833" },
+            { synonyms: ["полиуретан", "пу", "polyurethane", "pu"], gost: "полиуретан", std: "1833" },
+            { synonyms: ["люрекс", "металлизированная нить", "металлонить", "lurex"], gost: "металлизированная нить", std: "1833" },
+
+            // Кожа и мех (ГОСТ Р ИСО 17131)
+            { synonyms: ["нат. кожа", "нат кожа", "натуральная кожа", "кожа нат", "кожа нат.", "кожа", "leather", "real leather"], gost: "натуральная кожа", std: "17131" },
+            { synonyms: ["спилок", "split", "спилок велюр"], gost: "спилок", std: "17131" },
+            { synonyms: ["иск. кожа", "иск кожа", "искусственная кожа", "экокожа", "эко-кожа", "кожзам", "faux leather", "pu leather"], gost: "искусственная кожа", std: "17131" },
+            { synonyms: ["замша", "натуральная замша", "suede"], gost: "замша (натуральная кожа)", std: "17131" },
+            { synonyms: ["нубук", "натуральный нубук", "nubuck"], gost: "нубук (натуральная кожа)", std: "17131" },
+            { synonyms: ["нат. мех", "нат мех", "натуральный мех", "мех нат", "мех нат.", "мех"], gost: "натуральный мех", std: "17131" },
+            { synonyms: ["иск. мех", "иск мех", "искусственный мех", "мех иск", "мех иск.", "экомех"], gost: "искусственный мех", std: "17131" }
+        ];
+
+        // Пользовательские синонимы из localStorage
+        let customSynonyms = JSON.parse(localStorage.getItem("gost_custom_synonyms") || "[]");
+
+        // Глобальное состояние загруженной таблицы
+        let rawTableData = [];      // Массив объектов (строк из Excel/CSV)
+        let tableHeaders = [];      // Заголовки столбцов исходной таблицы
+        let processedRows = [];     // Обработанные строки
+        let currentFilter = "all";  // Текущий фильтр предпросмотра
+        let originalFileName = "samples";
+
+        // ============================================================================
+        // 2. ЯДРО АЛГОРИТМА СТАНДАРТИЗАЦИИ ПО ГОСТ
+        // ============================================================================
+        function normalizeMaterialName(rawName) {
+            // Очищаем лишние знаки препинания и пробелы
+            const cleaned = rawName
+                .toLowerCase()
+                .replace(/[,;:\-–—()]+/g, " ")
+                .replace(/\s+/g, " ")
+                .trim();
+
+            if (!cleaned) return { gostName: "", std: "EMPTY" };
+
+            // Сначала проверяем пользовательский словарь (приоритет выше)
+            for (const item of customSynonyms) {
+                if (cleaned === item.raw.toLowerCase().trim()) {
+                    return { gostName: item.gost, std: item.std };
+                }
+            }
+
+            // Затем проверяем встроенный словарь ГОСТ
+            for (const entry of BUILTIN_DICTIONARY) {
+                for (const syn of entry.synonyms) {
+                    // Точное совпадение слова или фразы
+                    if (cleaned === syn) {
+                        return { gostName: entry.gost, std: entry.std };
+                    }
+                }
+            }
+
+            return { gostName: `[НЕИЗВЕСТНО: ${cleaned}]`, std: "UNKNOWN" };
+        }
+
+        function parseAndFormatComposition(rawText) {
+            if (rawText === null || rawText === undefined || String(rawText).trim() === "") {
+                return {
+                    gostText: "",
+                    standard: "—",
+                    status: "Пустая строка",
+                    isOk: false
+                };
+            }
+
+            const text = String(rawText).trim();
+            const items = [];
+
+            // Универсальный поиск пар (Процент + Материал) или (Материал + Процент)
+            // Поддерживает разделители: запятая, точка с запятой, слэш, пробел, переносы строк
+            // Поддерживает дробные проценты (например: 92,5% или 92.5%)
+            const regexWithPercent = /(?:(\d+(?:[.,]\d+)?)\s*%\s*([а-яА-ЯёЁa-zA-Z./\-\s]+?)|([а-яА-ЯёЁa-zA-Z./\-\s]+?)\s*(\d+(?:[.,]\d+)?)\s*%)(?=[,;(/\n\r\d]|$)/g;
+            
+            let match;
+            if (text.includes("%")) {
+                while ((match = regexWithPercent.exec(text)) !== null) {
+                    if (match[1] !== undefined && match[2] !== undefined) {
+                        const pct = parseFloat(match[1].replace(",", "."));
+                        const name = match[2].trim();
+                        if (name) items.push({ pct, name });
+                    } else if (match[3] !== undefined && match[4] !== undefined) {
+                        const pct = parseFloat(match[4].replace(",", "."));
+                        const name = match[3].trim();
+                        if (name) items.push({ pct, name });
+                    }
+                }
+            }
+
+            // Если знака % нет, пробуем найти пары число + слово (например: "80 хлопок 20 пэ" или "хлопок 80 / пэ 20")
+            if (items.length === 0) {
+                const regexNoPercentFirst = /(\d+(?:[.,]\d+)?)\s+([а-яА-ЯёЁa-zA-Z./\-]+(?:\s+[а-яА-ЯёЁa-zA-Z./\-]+)?)/g;
+                while ((match = regexNoPercentFirst.exec(text)) !== null) {
+                    items.push({
+                        pct: parseFloat(match[1].replace(",", ".")),
+                        name: match[2].trim()
+                    });
+                }
+            }
+
+            if (items.length === 0) {
+                const regexNoPercentLast = /([а-яА-ЯёЁa-zA-Z./\-]+(?:\s+[а-яА-ЯёЁa-zA-Z./\-]+)?)\s+(\d+(?:[.,]\d+)?)/g;
+                while ((match = regexNoPercentLast.exec(text)) !== null) {
+                    items.push({
+                        pct: parseFloat(match[2].replace(",", ".")),
+                        name: match[1].trim()
+                    });
+                }
+            }
+
+            // Если процентов нет вообще (например, написано просто "Нат. кожа" или "100% коттон" без %)
+            if (items.length === 0) {
+                const { gostName, std } = normalizeMaterialName(text);
+                if (std === "UNKNOWN") {
+                    return {
+                        gostText: gostName,
+                        standard: "Не определен",
+                        status: "Не распознан материал",
+                        isOk: false
+                    };
+                }
+                const stdLabel = std === "17131" ? "ГОСТ Р ИСО 17131" : "ГОСТ ИСО 1833";
+                return {
+                    gostText: gostName,
+                    standard: stdLabel,
+                    status: "ОК (без указания %)",
+                    isOk: true
+                };
+            }
+
+            // Нормализуем каждый найденный компонент
+            const components = [];
+            const standardsUsed = new Set();
+            let hasUnknown = false;
+
+            for (const item of items) {
+                const { gostName, std } = normalizeMaterialName(item.name);
+                if (std === "UNKNOWN") {
+                    hasUnknown = true;
+                } else if (std !== "EMPTY") {
+                    standardsUsed.add(std);
+                }
+                components.push({
+                    pct: item.pct,
+                    name: gostName
+                });
+            }
+
+            // Сортировка строго по убыванию процента (требование ГОСТ ИСО 1833)
+            components.sort((a, b) => b.pct - a.pct);
+
+            // Сборка итоговой строки с пробелом перед %
+            let totalPct = 0;
+            const formattedParts = components.map(c => {
+                totalPct += c.pct;
+                // Форматируем дробную часть через запятую по правилам русской типографики
+                const pctStr = Number.isInteger(c.pct)
+                    ? String(c.pct)
+                    : String(c.pct).replace(".", ",");
+                return `${pctStr} % ${c.name}`;
+            });
+
+            const gostText = formattedParts.join(", ");
+
+            // Определение применимого стандарта
+            let standard = "Не определен";
+            if (standardsUsed.has("17131") && standardsUsed.has("1833")) {
+                standard = "ГОСТ ИСО 1833 + ГОСТ Р ИСО 17131";
+            } else if (standardsUsed.has("17131")) {
+                standard = "ГОСТ Р ИСО 17131";
+            } else if (standardsUsed.has("1833")) {
+                standard = "ГОСТ ИСО 1833";
+            }
+
+            // Проверка валидности суммы и распознавания
+            const warnings = [];
+            const roundedTotal = Math.round(totalPct * 100) / 100;
+            if (roundedTotal !== 100) {
+                warnings.push(`Сумма = ${String(roundedTotal).replace(".", ",")}% (не 100%)`);
+            }
+            if (hasUnknown) {
+                warnings.push("Есть нераспознанные слова");
+            }
+
+            const isOk = warnings.length === 0;
+            const status = isOk ? "ОК" : warnings.join("; ");
+
+            return { gostText, standard, status, isOk };
+        }
+
+        // ============================================================================
+        // 3. БЫСТРАЯ ПРОВЕРКА ОДНОЙ СТРОКИ
+        // ============================================================================
+        function runQuickCheck() {
+            const val = document.getElementById("quickInput").value;
+            const resText = document.getElementById("quickResultText");
+            const stdBadge = document.getElementById("quickStandardBadge");
+            const statusBadge = document.getElementById("quickStatusBadge");
+
+            if (!val.trim()) {
+                resText.textContent = "—";
+                stdBadge.classList.add("hidden");
+                statusBadge.classList.add("hidden");
+                return;
+            }
+
+            const res = parseAndFormatComposition(val);
+            resText.textContent = res.gostText;
+
+            stdBadge.textContent = res.standard;
+            stdBadge.classList.remove("hidden");
+
+            statusBadge.textContent = res.status;
+            statusBadge.classList.remove("hidden", "bg-emerald-100", "text-emerald-800", "bg-amber-100", "text-amber-800");
+            if (res.isOk) {
+                statusBadge.classList.add("bg-emerald-100", "text-emerald-800");
+            } else {
+                statusBadge.classList.add("bg-amber-100", "text-amber-800");
+            }
+        }
+
+        function setQuickExample(text) {
+            const input = document.getElementById("quickInput");
+            input.value = text;
+            runQuickCheck();
+        }
+
+        function copyQuickResult() {
+            const text = document.getElementById("quickResultText").textContent;
+            if (!text || text === "—") return;
+
+            const tempInput = document.createElement("textarea");
+            tempInput.value = text;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand("copy");
+            document.body.removeChild(tempInput);
+
+            showToast("Скопировано в буфер обмена: " + text);
+        }
+
+        // ============================================================================
+        // 4. ЗАГРУЗКА И ПАРСИНГ ФАЙЛОВ EXCEL / CSV (SheetJS)
+        // ============================================================================
+        const dropZone = document.getElementById("dropZone");
+
+        dropZone.addEventListener("dragover", (e) => {
+            e.preventDefault();
+            dropZone.classList.add("drop-zone-active");
+        });
+
+        dropZone.addEventListener("dragleave", () => {
+            dropZone.classList.remove("drop-zone-active");
+        });
+
+        dropZone.addEventListener("drop", (e) => {
+            e.preventDefault();
+            dropZone.classList.remove("drop-zone-active");
+            if (e.dataTransfer.files.length > 0) {
+                readUploadedFile(e.dataTransfer.files[0]);
+            }
+        });
+
+        function handleFileSelect(event) {
+            if (event.target.files.length > 0) {
+                readUploadedFile(event.target.files[0]);
+            }
+        }
+
+        function readUploadedFile(file) {
+            originalFileName = file.name.replace(/\.[^/.]+$/, "");
+            const reader = new FileReader();
+
+            reader.onload = function (e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: "array" });
+                    const firstSheetName = workbook.SheetNames[0];
+                    const worksheet = workbook.Sheets[firstSheetName];
+
+                    // Читаем в массив объектов, заполняя пустые ячейки пустой строкой
+                    const jsonData = XLSX.utils.sheet_to_json(worksheet, { defval: "" });
+
+                    if (jsonData.length === 0) {
+                        showToast("Файл пустой или не содержит данных.");
+                        return;
+                    }
+
+                    const fileNameLabel = document.getElementById("loadedFileName");
+                    fileNameLabel.textContent = `Загружен файл: ${file.name} (строк: ${jsonData.length})`;
+                    fileNameLabel.classList.remove("hidden");
+
+                    initializeTableData(jsonData);
+                    showToast(`Успешно загружено строк: ${jsonData.length}`);
+                } catch (err) {
+                    console.error(err);
+                    showToast("Ошибка чтения файла. Проверьте формат (.xlsx, .xls, .csv).");
+                }
+            };
+
+            reader.readAsArrayBuffer(file);
+        }
+
+        // Загрузка реалистичного тестового примера
+        function loadDemoData() {
+            originalFileName = "demo_samples";
+            const demoRows = [
+                { "Код образца": "ОБР-001", "Наименование": "Ткань сорочечная", "Состав": "20% п/э, 80% х/б" },
+                { "Код образца": "ОБР-002", "Наименование": "Трикотаж кулирная гладь", "Состав": "95% виск 5% лайкра" },
+                { "Код образца": "ОБР-003", "Наименование": "Кожа галантерейная", "Состав": "Нат. кожа" },
+                { "Код образца": "ОБР-004", "Наименование": "Материал верха обуви", "Состав": "70% иск. кожа / 30% полиэстер" },
+                { "Код образца": "ОБР-005", "Наименование": "Пряжа полушерстяная", "Состав": "60% шерсть 30% акрил" },
+                { "Код образца": "ОБР-006", "Наименование": "Бязь отбеленная", "Состав": "100% коттон" },
+                { "Код образца": "ОБР-007", "Наименование": "Ткань костюмная", "Состав": "шерсть 45%, полиэфир 53%, спандекс 2%" },
+                { "Код образца": "ОБР-008", "Наименование": "Утеплитель для куртки", "Состав": "80% пух, 20% перо" },
+                { "Код образца": "ОБР-009", "Наименование": "Подкладка зимняя", "Состав": "100% иск. мех" },
+                { "Код образца": "ОБР-010", "Наименование": "Ткань плательная", "Состав": "85% тенсел 15% капрон" }
+            ];
+
+            const fileNameLabel = document.getElementById("loadedFileName");
+            fileNameLabel.textContent = "Загружен тестовый набор данных (10 образцов)";
+            fileNameLabel.classList.remove("hidden");
+
+            initializeTableData(demoRows);
+            showToast("Тестовый пример загружен!");
+        }
+
+        function initializeTableData(data) {
+            rawTableData = data;
+            tableHeaders = Object.keys(data[0]);
+
+            const select = document.getElementById("columnSelect");
+            select.innerHTML = "";
+
+            let autoSelectedCol = tableHeaders[0];
+
+            tableHeaders.forEach(header => {
+                const option = document.createElement("option");
+                option.value = header;
+                option.textContent = header;
+                select.appendChild(option);
+
+                // Автовыбор столбца, содержащего слово "состав" или "материал"
+                const lower = header.toLowerCase();
+                if (lower.includes("состав") || lower.includes("composition") || lower.includes("сырь")) {
+                    autoSelectedCol = header;
+                }
+            });
+
+            select.value = autoSelectedCol;
+            document.getElementById("columnSelectorBlock").classList.remove("hidden");
+
+            processLoadedData();
+        }
+
+        // ============================================================================
+        // 5. ОБРАБОТКА ВСЕЙ ТАБЛИЦЫ И ОТРИСОВКА ПРЕДПРОСМОТРА
+        // ============================================================================
+        function processLoadedData() {
+            if (rawTableData.length === 0) return;
+
+            const selectedCol = document.getElementById("columnSelect").value;
+            let okCount = 0;
+            let errorCount = 0;
+
+            processedRows = rawTableData.map(row => {
+                const rawVal = row[selectedCol];
+                const parsed = parseAndFormatComposition(rawVal);
+
+                if (parsed.isOk) okCount++;
+                else errorCount++;
+
+                return {
+                    original: row,
+                    gostText: parsed.gostText,
+                    standard: parsed.standard,
+                    status: parsed.status,
+                    isOk: parsed.isOk
+                };
+            });
+
+            // Обновляем счетчики фильтров
+            document.getElementById("countAll").textContent = processedRows.length;
+            document.getElementById("countOk").textContent = okCount;
+            document.getElementById("countError").textContent = errorCount;
+
+            document.getElementById("resultsSection").classList.remove("hidden");
+            renderTable();
+        }
+
+        function setFilter(filterType) {
+            currentFilter = filterType;
+
+            // Обновляем стили кнопок фильтра
+            const buttons = {
+                all: document.getElementById("filterAll"),
+                ok: document.getElementById("filterOk"),
+                error: document.getElementById("filterError")
+            };
+
+            Object.keys(buttons).forEach(key => {
+                if (key === filterType) {
+                    buttons[key].className = "px-3 py-1.5 text-xs font-medium rounded-xl bg-slate-900 text-white transition";
+                } else {
+                    buttons[key].className = "px-3 py-1.5 text-xs font-medium rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition";
+                }
+            });
+
+            renderTable();
+        }
+
+        function renderTable() {
+            const headRow = document.getElementById("tableHeadRow");
+            const tbody = document.getElementById("tableBody");
+            const selectedCol = document.getElementById("columnSelect").value;
+
+            // Формируем заголовки: исходные столбцы + 3 новых столбца ГОСТ
+            headRow.innerHTML = "";
+            tableHeaders.forEach(h => {
+                const th = document.createElement("th");
+                th.className = "px-4 py-3 whitespace-nowrap";
+                th.textContent = h;
+                headRow.appendChild(th);
+            });
+
+            ["Состав по ГОСТ", "Применимый стандарт", "Статус проверки"].forEach(newH => {
+                const th = document.createElement("th");
+                th.className = "px-4 py-3 whitespace-nowrap bg-blue-50/70 text-blue-900";
+                th.textContent = newH;
+                headRow.appendChild(th);
+            });
+
+            // Фильтрация строк
+            const filtered = processedRows.filter(item => {
+                if (currentFilter === "ok") return item.isOk;
+                if (currentFilter === "error") return !item.isOk;
+                return true;
+            });
+
+            tbody.innerHTML = "";
+
+            if (filtered.length === 0) {
+                const tr = document.createElement("tr");
+                const td = document.createElement("td");
+                td.colSpan = tableHeaders.length + 3;
+                td.className = "px-4 py-8 text-center text-slate-500 text-sm";
+                td.textContent = "Нет строк, соответствующих выбранному фильтру.";
+                tr.appendChild(td);
+                tbody.appendChild(tr);
+                return;
+            }
+
+            filtered.forEach(item => {
+                const tr = document.createElement("tr");
+                tr.className = item.isOk ? "hover:bg-slate-50 transition" : "bg-amber-50/40 hover:bg-amber-50/70 transition";
+
+                // Исходные ячейки
+                tableHeaders.forEach(h => {
+                    const td = document.createElement("td");
+                    td.className = "px-4 py-3 text-slate-700";
+                    if (h === selectedCol) {
+                        td.className += " font-medium text-slate-900";
+                    }
+                    td.textContent = item.original[h];
+                    tr.appendChild(td);
+                });
+
+                // Ячейка: Состав по ГОСТ
+                const tdGost = document.createElement("td");
+                tdGost.className = "px-4 py-3 font-semibold text-slate-900 bg-blue-50/20";
+                tdGost.textContent = item.gostText;
+                tr.appendChild(tdGost);
+
+                // Ячейка: Применимый стандарт
+                const tdStd = document.createElement("td");
+                tdStd.className = "px-4 py-3 whitespace-nowrap bg-blue-50/20";
+                const stdSpan = document.createElement("span");
+                stdSpan.className = "inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-800 border border-slate-200";
+                stdSpan.textContent = item.standard;
+                tdStd.appendChild(stdSpan);
+                tr.appendChild(tdStd);
+
+                // Ячейка: Статус проверки
+                const tdStatus = document.createElement("td");
+                tdStatus.className = "px-4 py-3 whitespace-nowrap bg-blue-50/20";
+                const statusSpan = document.createElement("span");
+                if (item.isOk) {
+                    statusSpan.className = "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800";
+                    statusSpan.textContent = item.status;
+                } else {
+                    statusSpan.className = "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800";
+                    statusSpan.textContent = item.status;
+                }
+                tdStatus.appendChild(statusSpan);
+                tr.appendChild(tdStatus);
+
+                tbody.appendChild(tr);
+            });
+        }
+
+        // ============================================================================
+        // 6. ЭКСПОРТ ГОТОВОГО EXCEL (.xlsx)
+        // ============================================================================
+        function downloadExcel() {
+            if (processedRows.length === 0) return;
+
+            // Формируем массив объектов для экспорта: исходные колонки + 3 новые
+            const exportData = processedRows.map(item => {
+                const rowCopy = { ...item.original };
+                rowCopy["Состав по ГОСТ"] = item.gostText;
+                rowCopy["Применимый стандарт"] = item.standard;
+                rowCopy["Статус проверки"] = item.status;
+                return rowCopy;
+            });
+
+            const worksheet = XLSX.utils.json_to_sheet(exportData);
+            
+            // Автоматическая настройка ширины столбцов для красоты в Excel
+            const allKeys = Object.keys(exportData[0]);
+            worksheet["!cols"] = allKeys.map(key => {
+                let maxLen = key.length;
+                exportData.forEach(r => {
+                    const val = String(r[key] || "");
+                    if (val.length > maxLen) maxLen = val.length;
+                });
+                return { wch: Math.min(maxLen + 4, 55) };
+            });
+
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, "По ГОСТ");
+
+            XLSX.writeFile(workbook, `${originalFileName}_ГОСТ.xlsx`);
+            showToast("Файл Excel успешно сформирован и скачан!");
+        }
+
+        // ============================================================================
+        // 7. УПРАВЛЕНИЕ СЛОВАРЕМ СИНОНИМОВ (localStorage)
+        // ============================================================================
+        function updateCustomBadge() {
+            const badge = document.getElementById("customDictBadge");
+            if (customSynonyms.length > 0) {
+                badge.textContent = customSynonyms.length;
+                badge.classList.remove("hidden");
+            } else {
+                badge.classList.add("hidden");
+            }
+        }
+
+        function openDictionaryModal() {
+            renderDictionaryLists();
+            document.getElementById("dictionaryModal").classList.remove("hidden");
+        }
+
+        function closeDictionaryModal() {
+            document.getElementById("dictionaryModal").classList.add("hidden");
+        }
+
+        function addCustomSynonym() {
+            const rawInput = document.getElementById("newSynRaw");
+            const gostInput = document.getElementById("newSynGost");
+            const stdSelect = document.getElementById("newSynStd");
+
+            const raw = rawInput.value.trim().toLowerCase();
+            const gost = gostInput.value.trim().toLowerCase();
+            const std = stdSelect.value;
+
+            if (!raw || !gost) {
+                showToast("Заполните оба поля: сокращение менеджера и название по ГОСТ.");
+                return;
+            }
+
+            // Удаляем дубликат, если был
+            customSynonyms = customSynonyms.filter(item => item.raw !== raw);
+            customSynonyms.unshift({ raw, gost, std });
+
+            localStorage.setItem("gost_custom_synonyms", JSON.stringify(customSynonyms));
+
+            rawInput.value = "";
+            gostInput.value = "";
+
+            updateCustomBadge();
+            renderDictionaryLists();
+            
+            // Пересчитываем текущие данные с учетом нового правила
+            runQuickCheck();
+            if (rawTableData.length > 0) processLoadedData();
+
+            showToast(`Добавлено правило: «${raw}» → «${gost}»`);
+        }
+
+        function removeCustomSynonym(index) {
+            customSynonyms.splice(index, 1);
+            localStorage.setItem("gost_custom_synonyms", JSON.stringify(customSynonyms));
+            updateCustomBadge();
+            renderDictionaryLists();
+            runQuickCheck();
+            if (rawTableData.length > 0) processLoadedData();
+        }
+
+        function renderDictionaryLists() {
+            // 1. Пользовательские синонимы
+            const customContainer = document.getElementById("customSynonymsContainer");
+            const customList = document.getElementById("customSynonymsList");
+
+            if (customSynonyms.length > 0) {
+                customContainer.classList.remove("hidden");
+                customList.innerHTML = "";
+                customSynonyms.forEach((item, idx) => {
+                    const div = document.createElement("div");
+                    div.className = "flex items-center justify-between bg-blue-50/70 border border-blue-200 px-3 py-2 rounded-xl text-xs";
+                    div.innerHTML = `
+                        <div>
+                            <span class="font-semibold text-slate-800">${item.raw}</span>
+                            <span class="text-slate-400 mx-1.5">→</span>
+                            <span class="font-semibold text-blue-700">${item.gost}</span>
+                            <span class="ml-2 text-[11px] text-slate-500">(ГОСТ ${item.std})</span>
+                        </div>
+                        <button onclick="removeCustomSynonym(${idx})" class="text-red-500 hover:text-red-700 font-medium px-2 py-0.5">Удалить</button>
+                    `;
+                    customList.appendChild(div);
+                });
+            } else {
+                customContainer.classList.add("hidden");
+            }
+
+            // 2. Встроенный словарь
+            const builtinList = document.getElementById("builtinSynonymsList");
+            builtinList.innerHTML = "";
+            BUILTIN_DICTIONARY.forEach(entry => {
+                const div = document.createElement("div");
+                div.className = "bg-slate-50 border border-slate-200/80 p-2.5 rounded-xl flex flex-col justify-between";
+                div.innerHTML = `
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="font-semibold text-slate-900">${entry.gost}</span>
+                        <span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-slate-200 text-slate-700">ГОСТ ${entry.std}</span>
+                    </div>
+                    <div class="text-slate-500 leading-relaxed">${entry.synonyms.join(", ")}</div>
+                `;
+                builtinList.appendChild(div);
+            });
+        }
+
+        // ============================================================================
+        // 8. ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ (Toast-уведомления)
+        // ============================================================================
+        let toastTimer = null;
+        function showToast(msg) {
+            const toast = document.getElementById("toastNotification");
+            const toastMsg = document.getElementById("toastMessage");
+            toastMsg.textContent = msg;
+            toast.classList.remove("hidden");
+
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add("hidden");
+            }, 3500);
+        }
+
+        // Инициализация бейджа при старте
+        updateCustomBadge();
+    </script>
+</body>
+</html>
