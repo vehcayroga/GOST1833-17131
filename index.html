@@ -33,7 +33,7 @@
     }
     h1 { margin: 0; font-size: 17px; }
     .subtitle { margin: 2px 0 0; font-size: 12px; color: #64748b; }
-    .container { max-width: 1400px; margin: 20px auto; padding: 0 20px; }
+    .container { max-width: 1440px; margin: 18px auto; padding: 0 20px; }
     .toolbar {
       background: #fff;
       border: 1px solid #e2e8f0;
@@ -63,13 +63,23 @@
       border-color: #4f46e5;
     }
     .btn-primary:hover { background: #4338ca; }
-    .stats { font-size: 13px; display: flex; gap: 16px; }
+    .stats { font-size: 13px; display: flex; gap: 16px; align-items: center; }
+    .filter-pill {
+      cursor: pointer;
+      padding: 3px 9px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+    }
+    .filter-pill.active {
+      background: #fef3c7;
+      border-color: #fcd34d;
+    }
     .grid {
       display: grid;
-      grid-template-columns: 5fr 7fr;
+      grid-template-columns: 4.5fr 7.5fr;
       gap: 18px;
     }
-    @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+    @media (max-width: 1024px) { .grid { grid-template-columns: 1fr; } }
     .card {
       background: #fff;
       border: 1px solid #e2e8f0;
@@ -77,7 +87,7 @@
       display: flex;
       flex-direction: column;
       overflow: hidden;
-      min-height: 520px;
+      min-height: 540px;
     }
     .card-header {
       background: #f8fafc;
@@ -102,7 +112,7 @@
       resize: none;
       outline: none;
     }
-    .table-wrap { flex: 1; overflow: auto; max-height: 540px; }
+    .table-wrap { flex: 1; overflow: auto; max-height: 580px; }
     table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: left; }
     th {
       background: #f1f5f9;
@@ -111,8 +121,20 @@
       padding: 9px 10px;
       border-bottom: 1px solid #e2e8f0;
       color: #475569;
+      z-index: 2;
     }
     td { padding: 8px 10px; border-bottom: 1px solid #f1f5f9; vertical-align: top; }
+    .editable-cell {
+      outline: none;
+      border-radius: 4px;
+      padding: 3px 5px;
+      margin: -3px -5px;
+      transition: background 0.15s;
+    }
+    .editable-cell:focus {
+      background: #eef2ff;
+      box-shadow: 0 0 0 1px #6366f1;
+    }
     .badge-ok {
       display: inline-block;
       padding: 2px 8px;
@@ -131,13 +153,14 @@
       font-weight: 600;
       font-size: 11px;
     }
-    .error-banner {
-      display: none;
-      background: #fee2e2;
-      color: #991b1b;
-      padding: 10px 16px;
-      font-size: 13px;
-      border-bottom: 1px solid #fecaca;
+    .badge-info {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 99px;
+      background: #e0f2fe;
+      color: #075985;
+      font-weight: 600;
+      font-size: 11px;
     }
     .toast {
       position: fixed;
@@ -151,20 +174,19 @@
       opacity: 0;
       transition: opacity 0.2s;
       pointer-events: none;
+      z-index: 60;
     }
     .toast.show { opacity: 1; }
   </style>
 </head>
 <body>
 
-<div id="errBanner" class="error-banner"></div>
-
 <header>
   <div class="brand">
     <div class="logo">ГОСТ</div>
     <div>
       <h1>Редактор составов по ГОСТ ИСО 1833 и ГОСТ Р ИСО 17131</h1>
-      <p class="subtitle">Автоматическое приведение описаний из Google Таблиц к требованиям стандартов</p>
+      <p class="subtitle">Только текстиль и кожа (наполнители/утеплители исключаются) • Суммирование неразделимых смесей</p>
     </div>
   </div>
   <button class="btn" onclick="openDict()">Словарь синонимов</button>
@@ -173,13 +195,15 @@
 <div class="container">
   <div class="toolbar">
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
-      <button class="btn btn-primary" onclick="loadDemo()">Загрузить тестовый пример</button>
+      <button class="btn btn-primary" onclick="loadDemo()">Тестовый пример (с наполнителями и смесями)</button>
       <button class="btn" onclick="clearAll()">Очистить</button>
     </div>
     <div class="stats">
       <span>Всего строк: <strong id="stTotal">0</strong></span>
       <span style="color:#166534;">ОК: <strong id="stOk">0</strong></span>
-      <span style="color:#92400e;">Проверить: <strong id="stWarn">0</strong></span>
+      <span id="warnFilterBtn" class="filter-pill" style="color:#92400e;" onclick="toggleWarnFilter()" title="Показать только строки с предупреждениями">
+        Требуют проверки: <strong id="stWarn">0</strong>
+      </span>
     </div>
   </div>
 
@@ -192,14 +216,14 @@
         </div>
         <button class="btn" onclick="pasteText()">Вставить (Ctrl+V)</button>
       </div>
-      <textarea id="rawInput" oninput="run()" placeholder="Вставьте строки из таблицы сюда..."></textarea>
+      <textarea id="rawInput" oninput="run()" placeholder="Вставьте строки из Google Таблиц сюда..."></textarea>
     </div>
 
     <div class="card">
       <div class="card-header">
         <div>
-          <p class="card-title">2. Результат по ГОСТ</p>
-          <p class="card-sub">Выберите нужный формат для вставки обратно в таблицу</p>
+          <p class="card-title">2. Результат по ГОСТ (без наполнителей)</p>
+          <p class="card-sub">Пух, перо, синтепон, утеплитель и наполнитель исключаются из ГОСТ 1833</p>
         </div>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
           <button class="btn btn-primary" onclick="copyOut('full')">Копировать всю строку</button>
@@ -212,15 +236,15 @@
           <thead>
             <tr>
               <th style="width:65px;">ID</th>
-              <th>Состав по ГОСТ</th>
-              <th style="width:140px;">Стандарт</th>
-              <th style="width:130px;">Статус</th>
+              <th>Состав по ГОСТ (редактируемый)</th>
+              <th style="width:145px;">Стандарт</th>
+              <th style="width:170px;">Статус</th>
             </tr>
           </thead>
           <tbody id="tbody">
             <tr>
               <td colspan="4" style="text-align:center; padding:60px 10px; color:#94a3b8;">
-                Вставьте данные слева или нажмите «Загрузить тестовый пример»
+                Вставьте данные слева или нажмите «Тестовый пример»
               </td>
             </tr>
           </tbody>
@@ -230,22 +254,25 @@
   </div>
 </div>
 
-<!-- Простое модальное окно словаря -->
+<!-- Модальное окно словаря -->
 <div id="dictModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.5); align-items:center; justify-content:center; padding:16px; z-index:50;">
-  <div style="background:#fff; border-radius:12px; max-width:600px; width:100%; max-height:80vh; display:flex; flex-direction:column; overflow:hidden;">
+  <div style="background:#fff; border-radius:12px; max-width:650px; width:100%; max-height:80vh; display:flex; flex-direction:column; overflow:hidden;">
     <div style="padding:14px 18px; border-bottom:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center;">
-      <strong>Добавить синоним в словарь</strong>
+      <strong>Словарь синонимов и групп волокон</strong>
       <button class="btn" onclick="closeDict()">Закрыть</button>
     </div>
     <div style="padding:14px 18px; background:#f8fafc; border-bottom:1px solid #e2e8f0; display:flex; gap:8px; flex-wrap:wrap;">
-      <input id="inAlias" placeholder="Как пишут (напр. виск)" style="flex:1; padding:7px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;" />
-      <input id="inGost" placeholder="По ГОСТ (напр. вискоза)" style="flex:1; padding:7px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;" />
-      <select id="inStd" style="padding:7px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;">
-        <option value="1833">ГОСТ ИСО 1833</option>
-        <option value="17131">ГОСТ Р ИСО 17131</option>
-        <option value="OTHER">Прочее</option>
+      <input id="inAlias" placeholder="Как пишут (напр. крапива)" style="flex:1; padding:7px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;" />
+      <input id="inGost" placeholder="По ГОСТ (напр. крапива)" style="flex:1; padding:7px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;" />
+      <select id="inGroup" style="padding:7px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;">
+        <option value="NAT_PLANT">Натуральные (суммировать)</option>
+        <option value="ARTIFICIAL">Искусственные (суммировать)</option>
+        <option value="INDIVIDUAL">Отдельное волокно (не суммировать)</option>
+        <option value="LEATHER">Кожа/мех (ГОСТ 17131)</option>
+        <option value="FILLER">Наполнитель (исключать из 1833)</option>
+        <option value="OTHER">Нетекстиль</option>
       </select>
-      <button class="btn btn-primary" onclick="addRule()">Добавить</button>
+      <button class="btn btn-primary" onclick="addRule()">+ Добавить</button>
     </div>
     <div id="dictList" style="padding:14px 18px; overflow:auto; flex:1; font-size:12px;"></div>
   </div>
@@ -254,148 +281,281 @@
 <div id="toast" class="toast">Скопировано!</div>
 
 <script>
-window.onerror = function(msg, url, line) {
-  var b = document.getElementById("errBanner");
-  b.style.display = "block";
-  b.textContent = "Ошибка скрипта (строка " + line + "): " + msg;
-};
+// Группы материалов:
+// NAT_PLANT  — натуральные растительные (2+ видов -> "натуральные волокна")
+// ARTIFICIAL — искусственные целлюлозные (2+ видов -> "искусственные волокна")
+// INDIVIDUAL — химически разделимые волокна (шерсть, шёлк, полиэстер, полиамид, эластан, акрил)
+// LEATHER    — кожа и мех (ГОСТ Р ИСО 17131)
+// FILLER     — наполнители/утеплители (пух, перо, синтепон, синтепух — не подпадают под ГОСТ ИСО 1833)
+// OTHER      — нетекстильные материалы (целлюлоза бумажная, пластик, металл)
 
 var DEFAULT_RULES = [
-  { a: ["х/б", "хб", "хлопок", "хлопка", "хлопковый", "коттон", "cotton"], g: "хлопок", s: "1833" },
-  { a: ["лен", "лён", "льна", "льняной", "linen", "flax"], g: "лен", s: "1833" },
-  { a: ["бамбук", "бамбука", "бамбуковое волокно", "bamboo"], g: "бамбук", s: "1833" },
-  { a: ["конопля", "пенька", "hemp"], g: "пенька", s: "1833" },
-  { a: ["джут", "jute"], g: "джут", s: "1833" },
-  { a: ["шерсть", "шерсти", "wool", "меринос", "овчина"], g: "шерсть", s: "1833" },
-  { a: ["кашемир", "кашемира", "cashmere"], g: "кашемир", s: "1833" },
-  { a: ["шелк", "шёлк", "шелка", "шёлка", "silk"], g: "шелк", s: "1833" },
-  { a: ["ангора", "ангоры", "angora"], g: "ангора", s: "1833" },
-  { a: ["мохер", "мохера", "mohair"], g: "мохер", s: "1833" },
-  { a: ["альпака", "альпаки", "alpaca"], g: "альпака", s: "1833" },
-  { a: ["пух", "гусиный пух", "утиный пух", "пуха", "down"], g: "пух", s: "1833" },
-  { a: ["перо", "пера", "feather"], g: "перо", s: "1833" },
-  { a: ["вискоза", "вискозы", "виск", "вискозное волокно", "viscose"], g: "вискоза", s: "1833" },
-  { a: ["модал", "модала", "modal"], g: "модал", s: "1833" },
-  { a: ["лиоцелл", "тенсел", "тенсель", "tencel", "lyocell"], g: "лиоцелл", s: "1833" },
-  { a: ["ацетат", "acetate"], g: "ацетат", s: "1833" },
-  { a: ["триацетат", "triacetate"], g: "триацетат", s: "1833" },
-  { a: ["п/э", "пэ", "полиэстер", "полиэстера", "полиэфир", "полиэфирное волокно", "лавсан", "синтепон", "синтепух", "polyester", "pes"], g: "полиэстер", s: "1833" },
-  { a: ["п/а", "па", "полиамид", "полиамида", "нейлон", "капрон", "polyamide", "nylon"], g: "полиамид", s: "1833" },
-  { a: ["эластан", "эластана", "лайкра", "спандекс", "elastane", "lycra", "spandex", "ea"], g: "эластан", s: "1833" },
-  { a: ["акрил", "акрила", "пан", "полиакрилонитрил", "acrylic", "pan"], g: "акрил", s: "1833" },
-  { a: ["полипропилен", "пп", "polypropylene", "pp"], g: "полипропилен", s: "1833" },
-  { a: ["полиуретан", "пу", "polyurethane", "pu"], g: "полиуретан", s: "1833" },
-  { a: ["нат. кожа", "нат кожа", "натуральная кожа", "кожа нат", "кожа нат.", "кожа", "leather"], g: "натуральная кожа", s: "17131" },
-  { a: ["спилок", "split"], g: "спилок", s: "17131" },
-  { a: ["иск. кожа", "иск кожа", "искусственная кожа", "экокожа", "эко-кожа", "кожзам", "faux leather"], g: "искусственная кожа", s: "17131" },
-  { a: ["замша", "suede"], g: "замша (натуральная кожа)", s: "17131" },
-  { a: ["нубук", "nubuck"], g: "нубук (натуральная кожа)", s: "17131" },
-  { a: ["нат. мех", "нат мех", "натуральный мех", "мех нат", "мех нат."], g: "натуральный мех", s: "17131" },
-  { a: ["иск. мех", "иск мех", "искусственный мех", "мех иск", "мех иск."], g: "искусственный мех", s: "17131" },
-  { a: ["целлюлоза", "первичная целлюлоза", "чистая целлюлоза"], g: "целлюлоза", s: "OTHER" },
-  { a: ["abs пластик", "abs-пластик", "абс-пластик", "пластик"], g: "АБС-пластик", s: "OTHER" },
-  { a: ["железо", "сталь", "резина"], g: "нетекстильный материал", s: "OTHER" }
+  // Натуральные растительные (суммируются в "натуральные волокна", если >= 2 видов)
+  { a: ["х/б", "хб", "хлопок", "хлопка", "хлопковый", "хлопчатобумажный", "коттон", "cotton"], g: "хлопок", s: "1833", grp: "NAT_PLANT" },
+  { a: ["лен", "лён", "льна", "льняной", "linen", "flax"], g: "лён", s: "1833", grp: "NAT_PLANT" },
+  { a: ["крапива", "крапивы", "рами", "ramie", "nettle"], g: "рами (крапива)", s: "1833", grp: "NAT_PLANT" },
+  { a: ["бамбук", "бамбука", "бамбуковое волокно", "bamboo"], g: "бамбук", s: "1833", grp: "NAT_PLANT" },
+  { a: ["конопля", "конопли", "пенька", "пеньки", "hemp"], g: "пенька", s: "1833", grp: "NAT_PLANT" },
+  { a: ["джут", "джута", "jute"], g: "джут", s: "1833", grp: "NAT_PLANT" },
+  { a: ["натуральные волокна", "нат. волокна"], g: "натуральные волокна", s: "1833", grp: "NAT_PLANT" },
+
+  // Искусственные целлюлозные (суммируются в "искусственные волокна", если >= 2 видов)
+  { a: ["вискоза", "вискозы", "виск", "вискозное волокно", "вискозный", "viscose"], g: "вискоза", s: "1833", grp: "ARTIFICIAL" },
+  { a: ["модал", "модала", "modal"], g: "модал", s: "1833", grp: "ARTIFICIAL" },
+  { a: ["лиоцелл", "тенсел", "тенсель", "tencel", "lyocell"], g: "лиоцелл", s: "1833", grp: "ARTIFICIAL" },
+  { a: ["район", "района", "rayon"], g: "район", s: "1833", grp: "ARTIFICIAL" },
+  { a: ["купро", "cupro"], g: "купро", s: "1833", grp: "ARTIFICIAL" },
+  { a: ["ацетат", "ацетата", "acetate"], g: "ацетат", s: "1833", grp: "ARTIFICIAL" },
+  { a: ["триацетат", "триацетата", "triacetate"], g: "триацетат", s: "1833", grp: "ARTIFICIAL" },
+  { a: ["искусственные волокна", "иск. волокна"], g: "искусственные волокна", s: "1833", grp: "ARTIFICIAL" },
+
+  // Натуральные животные волокна (остаются индивидуально)
+  { a: ["шерсть", "шерсти", "шерстяной", "wool", "меринос", "овчина"], g: "шерсть", s: "1833", grp: "INDIVIDUAL" },
+  { a: ["кашемир", "кашемира", "cashmere"], g: "кашемир", s: "1833", grp: "INDIVIDUAL" },
+  { a: ["шелк", "шёлк", "шелка", "шёлка", "шелковый", "шёлковый", "silk"], g: "шёлк", s: "1833", grp: "INDIVIDUAL" },
+  { a: ["ангора", "ангоры", "angora"], g: "ангора", s: "1833", grp: "INDIVIDUAL" },
+  { a: ["мохер", "мохера", "mohair"], g: "мохер", s: "1833", grp: "INDIVIDUAL" },
+  { a: ["альпака", "альпаки", "alpaca"], g: "альпака", s: "1833", grp: "INDIVIDUAL" },
+
+  // Синтетические волокна (остаются индивидуально)
+  { a: ["п/э", "пэ", "полиэстер", "полиэстера", "полиэфир", "полиэфирное волокно", "лавсан", "polyester", "pes"], g: "полиэстер", s: "1833", grp: "INDIVIDUAL" },
+  { a: ["п/а", "па", "полиамид", "полиамида", "нейлон", "капрон", "polyamide", "nylon"], g: "полиамид", s: "1833", grp: "INDIVIDUAL" },
+  { a: ["эластан", "эластана", "лайкра", "спандекс", "elastane", "lycra", "spandex", "ea"], g: "эластан", s: "1833", grp: "INDIVIDUAL" },
+  { a: ["акрил", "акрила", "пан", "полиакрилонитрил", "acrylic", "pan"], g: "акрил", s: "1833", grp: "INDIVIDUAL" },
+  { a: ["полипропилен", "пп", "polypropylene", "pp"], g: "полипропилен", s: "1833", grp: "INDIVIDUAL" },
+  { a: ["полиуретан", "пу", "polyurethane", "pu"], g: "полиуретан", s: "1833", grp: "INDIVIDUAL" },
+
+  // Наполнители и утеплители (НЕ относятся к текстильным полотнам по ГОСТ ИСО 1833)
+  { a: ["пух", "гусиный пух", "утиный пух", "пуха", "down"], g: "пух (наполнитель)", s: "FILLER", grp: "FILLER" },
+  { a: ["перо", "пера", "feather"], g: "перо (наполнитель)", s: "FILLER", grp: "FILLER" },
+  { a: ["синтепон", "синтепух", "холлофайбер", "ватин"], g: "утеплитель/наполнитель", s: "FILLER", grp: "FILLER" },
+
+  // Кожа и мех (ГОСТ Р ИСО 17131)
+  { a: ["нат. кожа", "нат кожа", "натуральная кожа", "кожа нат", "кожа нат.", "кожа", "leather"], g: "натуральная кожа", s: "17131", grp: "LEATHER" },
+  { a: ["спилок", "split"], g: "спилок", s: "17131", grp: "LEATHER" },
+  { a: ["иск. кожа", "иск кожа", "искусственная кожа", "экокожа", "эко-кожа", "кожзам", "faux leather"], g: "искусственная кожа", s: "17131", grp: "LEATHER" },
+  { a: ["замша", "suede"], g: "замша (натуральная кожа)", s: "17131", grp: "LEATHER" },
+  { a: ["нубук", "nubuck"], g: "нубук (натуральная кожа)", s: "17131", grp: "LEATHER" },
+  { a: ["нат. мех", "нат мех", "натуральный мех", "мех нат", "мех нат."], g: "натуральный мех", s: "17131", grp: "LEATHER" },
+  { a: ["иск. мех", "иск мех", "искусственный мех", "мех иск", "мех иск."], g: "искусственный мех", s: "17131", grp: "LEATHER" },
+
+  // Нетекстильные материалы
+  { a: ["первичная целлюлоза", "чистая целлюлоза", "целлюлоза"], g: "целлюлоза", s: "OTHER", grp: "OTHER" },
+  { a: ["abs пластик", "abs-пластик", "абс-пластик", "абс пластик", "пластик"], g: "АБС-пластик", s: "OTHER", grp: "OTHER" },
+  { a: ["железо"], g: "железо", s: "OTHER", grp: "OTHER" },
+  { a: ["сталь"], g: "сталь", s: "OTHER", grp: "OTHER" },
+  { a: ["резина"], g: "резина", s: "OTHER", grp: "OTHER" }
 ];
+
+var FABRIC_TYPES = ["сатин", "бязь", "поплин", "кулирка", "футер", "трикотаж", "джинса", "деним", "атлас", "шифон", "велюр", "флис"];
 
 var customRules = [];
 try {
-  customRules = JSON.parse(localStorage.getItem("gost_rules_v3") || "[]");
+  customRules = JSON.parse(localStorage.getItem("gost_rules_v6") || "[]");
 } catch (e) {}
 
 var results = [];
+var onlyWarnings = false;
 
 function getRules() {
   return customRules.concat(DEFAULT_RULES);
 }
 
 function normMat(raw) {
-  var c = raw.toLowerCase().replace(/\(.*?\)/g, " ").replace(/[,;–—-]+/g, " ").replace(/\s+/g, " ").trim();
+  var c = raw.toLowerCase()
+    .replace(/[()]/g, " ")
+    .replace(/[,;–—-]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  for (var f = 0; f < FABRIC_TYPES.length; f++) {
+    var ft = FABRIC_TYPES[f];
+    if (c !== ft) {
+      c = c.replace(new RegExp("(^|\\s)" + ft + "(\\s|$)", "g"), " ").replace(/\s+/g, " ").trim();
+    }
+  }
+
   var rules = getRules();
   for (var i = 0; i < rules.length; i++) {
     var r = rules[i];
     for (var j = 0; j < r.a.length; j++) {
-      var alias = r.a[j].toLowerCase();
-      if (c === alias || (" " + c + " ").indexOf(" " + alias + " ") !== -1) {
-        return { name: r.g, std: r.s };
+      if (c === r.a[j].toLowerCase()) {
+        return { name: r.g, std: r.s, grp: r.grp || "INDIVIDUAL" };
       }
     }
   }
-  return { name: "[НЕИЗВЕСТНО: " + c + "]", std: "UNKNOWN" };
+  for (var i = 0; i < rules.length; i++) {
+    var r = rules[i];
+    for (var j = 0; j < r.a.length; j++) {
+      var alias = r.a[j].toLowerCase();
+      if ((" " + c + " ").indexOf(" " + alias + " ") !== -1) {
+        return { name: r.g, std: r.s, grp: r.grp || "INDIVIDUAL" };
+      }
+    }
+  }
+  return { name: "[НЕИЗВЕСТНО: " + c + "]", std: "UNKNOWN", grp: "UNKNOWN" };
 }
 
 function parseLayer(text) {
+  var cleanText = text.replace(/[()]/g, " ").replace(/\s+/g, " ").trim();
+
   var items = [];
   var re1 = /(\d+(?:[.,]\d+)?)\s*%\s*([а-яА-ЯёЁa-zA-Z./\-\s]+?)(?=\d+(?:[.,]\d+)?\s*%|$|,|;|\/|\.)/g;
   var m;
-  while ((m = re1.exec(text)) !== null) {
+  while ((m = re1.exec(cleanText)) !== null) {
     var pct = parseFloat(m[1].replace(",", "."));
     var name = m[2].trim();
     if (name && !isNaN(pct)) items.push({ pct: pct, name: name });
   }
+
   if (items.length === 0) {
     var re2 = /([а-яА-ЯёЁa-zA-Z./\-\s]+?)\s*(\d+(?:[.,]\d+)?)\s*%(?=$|,|;|\/|\.)/g;
-    while ((m = re2.exec(text)) !== null) {
+    while ((m = re2.exec(cleanText)) !== null) {
       var name2 = m[1].trim();
       var pct2 = parseFloat(m[2].replace(",", "."));
       if (name2 && !isNaN(pct2)) items.push({ pct: pct2, name: name2 });
     }
   }
+
+  var extraNonTextile = [];
+  if (items.length > 0) {
+    var tailParts = cleanText.split(/[,;]/);
+    for (var t = 0; t < tailParts.length; t++) {
+      var part = tailParts[t].trim();
+      if (part && part.indexOf("%") === -1) {
+        var checkMat = normMat(part);
+        if (checkMat.std === "OTHER") {
+          extraNonTextile.push(checkMat.name);
+        }
+      }
+    }
+  }
+
   if (items.length === 0) {
-    var nm = normMat(text);
+    var partsNoPct = cleanText.split(/[,;\/]+/).map(function(s) { return s.trim(); }).filter(Boolean);
+    var namesOut = [];
+    var stdsOut = [];
+    var warnsOut = [];
+    for (var pIdx = 0; pIdx < partsNoPct.length; pIdx++) {
+      var nm = normMat(partsNoPct[pIdx]);
+      if (nm.grp === "FILLER") {
+        warnsOut.push("Наполнитель не относится к ГОСТ 1833");
+        stdsOut.push("FILLER");
+      } else if (nm.std === "UNKNOWN") {
+        namesOut.push(nm.name);
+        warnsOut.push("Не распознан: " + partsNoPct[pIdx]);
+      } else {
+        namesOut.push(nm.name);
+        stdsOut.push(nm.std);
+      }
+    }
     return {
-      text: nm.name,
-      stds: nm.std !== "UNKNOWN" ? [nm.std] : [],
-      warns: nm.std === "UNKNOWN" ? ["Не распознан"] : []
+      text: namesOut.join(", "),
+      stds: stdsOut,
+      warns: warnsOut,
+      notes: [],
+      isNonTextileOnly: stdsOut.length > 0 && stdsOut.every(function(s) { return s === "OTHER"; }),
+      isFillerOnly: stdsOut.length > 0 && stdsOut.every(function(s) { return s === "FILLER"; })
     };
   }
 
-  var parsed = [];
+  var rawParsed = [];
   var stds = [];
   var hasUnk = false;
+  var hasFiller = false;
   var total = 0;
 
   for (var i = 0; i < items.length; i++) {
     if (items[i].name.length < 2) continue;
     var res = normMat(items[i].name);
+    if (res.grp === "FILLER") {
+      hasFiller = true;
+      stds.push("FILLER");
+      continue;
+    }
     if (res.std === "UNKNOWN") hasUnk = true;
     else stds.push(res.std);
-    parsed.push({ pct: items[i].pct, name: res.name });
+    rawParsed.push({ pct: items[i].pct, name: res.name, grp: res.grp });
     total += items[i].pct;
   }
 
-  parsed.sort(function(a, b) { return b.pct - a.pct; });
+  var natItems = rawParsed.filter(function(x) { return x.grp === "NAT_PLANT"; });
+  var artItems = rawParsed.filter(function(x) { return x.grp === "ARTIFICIAL"; });
+  var otherItems = rawParsed.filter(function(x) { return x.grp !== "NAT_PLANT" && x.grp !== "ARTIFICIAL"; });
 
-  var parts = parsed.map(function(p) {
+  var finalComponents = [];
+  var notes = [];
+
+  if (natItems.length >= 2) {
+    var natSum = natItems.reduce(function(acc, cur) { return acc + cur.pct; }, 0);
+    natSum = Math.round(natSum * 100) / 100;
+    finalComponents.push({ pct: natSum, name: "натуральные волокна" });
+    notes.push("объединены натуральные");
+  } else {
+    finalComponents = finalComponents.concat(natItems);
+  }
+
+  if (artItems.length >= 2) {
+    var artSum = artItems.reduce(function(acc, cur) { return acc + cur.pct; }, 0);
+    artSum = Math.round(artSum * 100) / 100;
+    finalComponents.push({ pct: artSum, name: "искусственные волокна" });
+    notes.push("объединены искусственные");
+  } else {
+    finalComponents = finalComponents.concat(artItems);
+  }
+
+  finalComponents = finalComponents.concat(otherItems);
+  finalComponents.sort(function(a, b) { return b.pct - a.pct; });
+
+  var parts = finalComponents.map(function(p) {
     var ps = (p.pct % 1 === 0) ? String(p.pct) : String(p.pct).replace(".", ",");
     return ps + " % " + p.name;
   });
 
+  if (extraNonTextile.length > 0) {
+    parts = parts.concat(extraNonTextile);
+    stds.push("OTHER");
+  }
+
   var warns = [];
+  if (hasFiller) {
+    warns.push("Наполнитель/пух не подпадает под ГОСТ 1833");
+  }
   var rnd = Math.round(total * 100) / 100;
-  if (rnd !== 100 && parsed.length > 0) warns.push("Сумма " + rnd + "%");
+  if (rnd !== 100 && rawParsed.length > 0) warns.push("Сумма " + rnd + "%");
   if (hasUnk) warns.push("Неизвестный материал");
 
-  return { text: parts.join(", "), stds: stds, warns: warns };
+  return {
+    text: parts.join(", "),
+    stds: stds,
+    warns: warns,
+    notes: notes,
+    isNonTextileOnly: stds.length > 0 && stds.every(function(s) { return s === "OTHER"; }),
+    isFillerOnly: stds.length > 0 && stds.every(function(s) { return s === "FILLER"; })
+  };
 }
 
 function processDesc(desc) {
   if (!desc || !desc.trim()) {
-    return { gost: "", updated: desc || "", std: "", status: "Пусто", ok: null };
+    return { gost: "", updated: desc || "", std: "", status: "Пусто", state: "empty" };
   }
+
   var kwRe = /(состав(?:\s+сырья(?:\s+по\s+маркировке)?)?|материал)\s*[:\-–—]?\s*/i;
   var kw = desc.match(kwRe);
   if (!kw) {
-    return { gost: "—", updated: desc, std: "—", status: "Нет слова «состав»", ok: false };
+    return { gost: "—", updated: desc, std: "—", status: "Нет слова «состав»", state: "warn" };
   }
 
   var start = kw.index + kw[0].length;
   var tail = desc.slice(start);
+
   var stopRe = /(?:\.\s*|\,\s*|\;\s*|\s+)(?=(?:размер|цвет|возрастная\s+группа|упаковка|плотность|артикул|модель|торговая\s+марка)\b)/i;
   var stop = tail.match(stopRe);
 
   var rawBlock = stop ? tail.slice(0, stop.index) : tail;
   var afterBlock = stop ? tail.slice(stop.index) : "";
 
+  // Выделяем слои изделия, включая "утеплитель" и "наполнитель"
   var layerRe = /(ткань\s+верха|верх(?:\s*\(чехол\))?|подкладка|подклад|утеплитель|наполнитель|состав\s*1|состав\s*2|основная\s+ткань)\s*[:\-–—]?\s*/gi;
   var layers = [];
   var lm;
@@ -406,6 +566,9 @@ function processDesc(desc) {
   var outComp = "";
   var stdMap = {};
   var warns = [];
+  var notesSet = {};
+  var nonTextileOnly = false;
+  var skippedFiller = false;
 
   if (layers.length > 0) {
     var lRes = [];
@@ -413,38 +576,72 @@ function processDesc(desc) {
       var cur = layers[i];
       var nxt = layers[i + 1];
       var lbl = cur[1].toLowerCase().trim();
+
+      // Если слой — это утеплитель или наполнитель, исключаем его из ГОСТ ИСО 1833!
+      if (lbl.indexOf("утеплитель") === 0 || lbl.indexOf("наполнитель") === 0) {
+        skippedFiller = true;
+        continue;
+      }
+
       if (lbl.indexOf("подклад") === 0) lbl = "подкладка";
       if (lbl.indexOf("верх") === 0) lbl = "верх";
+      if (lbl === "ткань верха") lbl = "верх";
+
       var cStart = cur.index + cur[0].length;
       var cEnd = nxt ? nxt.index : rawBlock.length;
       var chunk = rawBlock.slice(cStart, cEnd).replace(/[,;.\s]+$/, "").trim();
       var p = parseLayer(chunk);
       p.stds.forEach(function(s) { stdMap[s] = true; });
       p.warns.forEach(function(w) { warns.push(lbl + ": " + w); });
-      lRes.push(lbl + ": " + p.text);
+      p.notes.forEach(function(n) { notesSet[n] = true; });
+      if (p.text) {
+        lRes.push(lbl + ": " + p.text);
+      }
     }
     outComp = lRes.join("; ");
+    if (skippedFiller) {
+      notesSet["исключён наполнитель/утеплитель"] = true;
+    }
   } else {
     var clean = rawBlock.replace(/[,;.\s]+$/, "").trim();
     var pSingle = parseLayer(clean);
     pSingle.stds.forEach(function(s) { stdMap[s] = true; });
     warns = pSingle.warns;
+    pSingle.notes.forEach(function(n) { notesSet[n] = true; });
     outComp = pSingle.text;
+    nonTextileOnly = pSingle.isNonTextileOnly;
   }
 
-  var updated = desc.slice(0, kw.index) + "состав: " + outComp + afterBlock;
+  var origPrefix = kw[1].toLowerCase().indexOf("материал") === 0 ? "материал: " : "состав: ";
+  var updated = outComp
+    ? (desc.slice(0, kw.index) + origPrefix + outComp + afterBlock)
+    : desc;
+
   var stdLabel = "Не определен";
   if (stdMap["17131"] && stdMap["1833"]) stdLabel = "ГОСТ 1833 + 17131";
   else if (stdMap["17131"]) stdLabel = "ГОСТ Р ИСО 17131";
   else if (stdMap["1833"]) stdLabel = "ГОСТ ИСО 1833";
+  else if (stdMap["FILLER"]) stdLabel = "Не подпадает (наполнитель)";
   else if (stdMap["OTHER"]) stdLabel = "Нетекстиль";
 
+  var notesList = Object.keys(notesSet);
+  var state = "ok";
+  var statusText = notesList.length ? "ОК (" + notesList.join(", ") + ")" : "ОК";
+
+  if (warns.length > 0) {
+    state = "warn";
+    statusText = warns.join("; ");
+  } else if (nonTextileOnly) {
+    state = "info";
+    statusText = "Нетекстиль (ОК)";
+  }
+
   return {
-    gost: outComp,
+    gost: outComp || "—",
     updated: updated,
     std: stdLabel,
-    status: warns.length === 0 ? "ОК" : warns.join("; "),
-    ok: warns.length === 0
+    status: statusText,
+    state: state
   };
 }
 
@@ -454,14 +651,13 @@ function run() {
 
   if (!raw.trim()) {
     results = [];
-    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; padding:60px 10px; color:#94a3b8;">Вставьте данные слева или нажмите «Загрузить тестовый пример»</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; padding:60px 10px; color:#94a3b8;">Вставьте данные слева или нажмите «Тестовый пример»</td></tr>';
     document.getElementById("stTotal").textContent = "0";
     document.getElementById("stOk").textContent = "0";
     document.getElementById("stWarn").textContent = "0";
     return;
   }
 
-  // Разбиваем на строки; если строка начинается с 5-значного ID (как 32921), склеиваем случайные внутренние переносы ячеек
   var rawLines = raw.replace(/\r?\n$/, "").split(/\r?\n/);
   var mergedLines = [];
   for (var i = 0; i < rawLines.length; i++) {
@@ -495,34 +691,77 @@ function run() {
     var descText = cols[descIdx] || "";
     var res = processDesc(descText);
 
-    results.push({ cols: cols, descIdx: descIdx, updated: res.updated, gost: res.gost });
+    results.push({
+      cols: cols,
+      descIdx: descIdx,
+      rawDesc: descText,
+      updated: res.updated,
+      gost: res.gost,
+      state: res.state
+    });
 
-    if (res.ok !== null) {
+    if (res.state !== "empty") {
       total++;
-      if (res.ok) ok++;
-      else warn++;
+      if (res.state === "warn") warn++;
+      else ok++;
     }
 
-    var badge = res.ok === null
-      ? '<span style="color:#94a3b8;">Пусто</span>'
-      : res.ok
+    if (onlyWarnings && res.state !== "warn") {
+      continue;
+    }
+
+    var badge = res.state === "empty"
+      ? '<span style="color:#94a3b8;">Пустая ячейка</span>'
+      : res.state === "ok"
       ? '<span class="badge-ok">' + esc(res.status) + '</span>'
+      : res.state === "info"
+      ? '<span class="badge-info">' + esc(res.status) + '</span>'
       : '<span class="badge-warn">' + esc(res.status) + '</span>';
 
     html.push(
       "<tr>" +
         "<td style='font-family:monospace; color:#64748b;'>" + esc(idText) + "</td>" +
-        "<td style='font-weight:600;'>" + esc(res.gost) + "</td>" +
+        "<td><div class='editable-cell' contenteditable='true' onblur='manualEdit(" + idx + ", this.innerText)' style='font-weight:600;'>" + esc(res.gost) + "</div></td>" +
         "<td style='color:#475569;'>" + esc(res.std) + "</td>" +
         "<td>" + badge + "</td>" +
       "</tr>"
     );
   }
 
-  tbody.innerHTML = html.join("");
+  tbody.innerHTML = html.length
+    ? html.join("")
+    : '<tr><td colspan="4" style="text-align:center; padding:40px 10px; color:#166534; font-weight:600;">Ошибок не найдено! Все строки в порядке.</td></tr>';
+
   document.getElementById("stTotal").textContent = String(total);
   document.getElementById("stOk").textContent = String(ok);
   document.getElementById("stWarn").textContent = String(warn);
+}
+
+function manualEdit(rowIdx, newCompText) {
+  var r = results[rowIdx];
+  if (!r) return;
+  var cleanNew = newCompText.trim();
+  if (cleanNew === r.gost) return;
+  r.gost = cleanNew;
+  var kwRe = /(состав(?:\s+сырья(?:\s+по\s+маркировке)?)?|материал)\s*[:\-–—]?\s*/i;
+  var kw = r.rawDesc.match(kwRe);
+  if (kw) {
+    var tail = r.rawDesc.slice(kw.index + kw[0].length);
+    var stopRe = /(?:\.\s*|\,\s*|\;\s*|\s+)(?=(?:размер|цвет|возрастная\s+группа|упаковка|плотность|артикул|модель|торговая\s+марка)\b)/i;
+    var stop = tail.match(stopRe);
+    var afterBlock = stop ? tail.slice(stop.index) : "";
+    var origPrefix = kw[1].toLowerCase().indexOf("материал") === 0 ? "материал: " : "состав: ";
+    r.updated = r.rawDesc.slice(0, kw.index) + origPrefix + cleanNew + afterBlock;
+  }
+  showToast("Изменение сохранено для копирования");
+}
+
+function toggleWarnFilter() {
+  onlyWarnings = !onlyWarnings;
+  var btn = document.getElementById("warnFilterBtn");
+  if (onlyWarnings) btn.classList.add("active");
+  else btn.classList.remove("active");
+  run();
 }
 
 function copyOut(mode) {
@@ -539,7 +778,7 @@ function copyOut(mode) {
 
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(out).then(function() {
-      showToast("Скопировано! Вставьте в Google Таблицу (Ctrl+V)");
+      showToast("Скопировано! Вставьте обратно в Google Таблицу (Ctrl+V)");
     }).catch(function() { fallbackCopy(out); });
   } else {
     fallbackCopy(out);
@@ -570,55 +809,6 @@ function pasteText() {
 
 function loadDemo() {
   document.getElementById("rawInput").value = [
-    "32921\t\tНужен протокол\tфутболка (фуфайка) с маркировкой: «RUSULTRAS». Артикул: RUS-288. Состав: 100% хлопок. Размер: ХL. Цвет: черный.",
-    "32867\t\tНужен протокол\tбюстгальтеры, с маркировкой «BRAMO», артикул RO009, размер XXL (95С), цвет бежевый, состав: верх - 53% эластан, 47% полиамид, подкладка - 46% полиамид, 19% хлопок, 18% модал, 10% шёлк, 7% эластан",
-    "32707\t\tНужен протокол\tсорочка нижняя с товарным знаком \"Amore de Carote\", артикул 155/80A (S), состав: 94% вискозное волокно, 6% спандекс, размер 40-44, цвет белый",
-    "31755\t\tНужен протокол\tПодушка \"Silver Goose\". Размер 50х70 арт. ПSG-1 торговая марка: Askona. состав: верх (чехол) – сатин (хлопок 100%) Наполнитель - 70% гусиный пух, 30% перо"
-  ].join("\n");
-  run();
-}
-
-function clearAll() {
-  document.getElementById("rawInput").value = "";
-  run();
-}
-
-function showToast(msg) {
-  var t = document.getElementById("toast");
-  t.textContent = msg;
-  t.classList.add("show");
-  setTimeout(function() { t.classList.remove("show"); }, 2800);
-}
-
-function esc(s) {
-  return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-}
-
-function openDict() {
-  renderDict();
-  document.getElementById("dictModal").style.display = "flex";
-}
-function closeDict() {
-  document.getElementById("dictModal").style.display = "none";
-}
-function renderDict() {
-  var all = getRules();
-  document.getElementById("dictList").innerHTML = all.map(function(r, i) {
-    return "<div style='padding:8px; border-bottom:1px solid #f1f5f9;'><strong>" + esc(r.g) + "</strong> (ГОСТ " + r.s + ") — " + esc(r.a.join(", ")) + "</div>";
-  }).join("");
-}
-function addRule() {
-  var a = document.getElementById("inAlias").value.trim().toLowerCase();
-  var g = document.getElementById("inGost").value.trim().toLowerCase();
-  var s = document.getElementById("inStd").value;
-  if (!a || !g) return;
-  customRules.unshift({ a: a.split(",").map(function(x){ return x.trim(); }), g: g, s: s });
-  try { localStorage.setItem("gost_rules_v3", JSON.stringify(customRules)); } catch (e) {}
-  document.getElementById("inAlias").value = "";
-  document.getElementById("inGost").value = "";
-  renderDict();
-  run();
-}
-</script>
-</body>
-</html>
+    "31755\t\tНужен протокол\tПодушка \"Silver Goose\". Размер 50х70 арт. ПSG-1 торговая марка: Askona. состав: верх (чехол) – сатин (хлопок 100%) Наполнитель - 70% гусиный пух, 30% перо",
+    "32211\t\tНужен протокол\tжилет для мальчиков, с маркировкой «Maume». Размер: 116. Цвет: черный. Состав: ткань верха: 100 % полиэстер, утеплитель: 100% полиэстер, подклад: 52% вискоза, 48% полиэстер. Возрастная группа: от 3 лет",
+    "32685\t\tНужен протокол\tбрюки для мальчика, с товарным знаком «KAYSAROW», модель: 3229, состав: 7
