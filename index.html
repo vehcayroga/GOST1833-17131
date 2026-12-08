@@ -166,7 +166,7 @@ function roundTo100(items) {
 function parseChunk(txt) {
   const clean = txt.replace(/[()]/g," ").replace(/\s+/g," ").trim();
   let items = [], m;
-  const r1 = /(\d+(?:[.,]\d+)?)\s*%\s*([а-яА-ЯёЁa-zA-Z./\-\s]+?)(?=\d+(?:[.,]\d+)?\s*%|$|,|;|\/|\.)/g;
+  const r1 = /(\d+(?:[.,]\d+)?)\s*%\s*([а-яА-ЯёЁa-zA-Z./\-\s]+?)(?=\s*\d+(?:[.,]\d+)?\s*%|$|,|;|\/|\.|\n)/g;
   while ((m = r1.exec(clean)) !== null) items.push({p:parseFloat(m[1].replace(",",".")), n:m[2].trim()});
   if (!items.length) {
     const r2 = /([а-яА-ЯёЁa-zA-Z./\-\s]+?)\s*(\d+(?:[.,]\d+)?)\s*%(?=$|,|;|\/|\.)/g;
@@ -251,9 +251,9 @@ function parseDesc(desc) {
     return {gost:"—", upd:desc, std:"—", st:"Не найден состав", ok:false};
   }
 
-  const tail = desc.slice(startIdx);
+  const tail = desc.slice(startIdx).replace(/\u00A0/g, " ");
   const stop = tail.match(/(?:\.\s*|\,\s*|\;\s*|\s+)(?=(?:размер|цвет|возрастная\s+группа|упаковка|плотность|артикул|модель|торговая\s+марка)\b)/i);
-  const block = stop ? tail.slice(0, stop.index) : tail;
+  const block = (stop ? tail.slice(0, stop.index) : tail).trim();
   const after = stop ? tail.slice(stop.index) : "";
 
   // Разбиваем на слои (включая Состав 1, Состав 2, Ткань 1, Ткань 2, Верх, Подкладка и т.д.)
