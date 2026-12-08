@@ -164,74 +164,82 @@ function roundTo100(items) {
 }
 
 function parseChunk(txt) {
-  const clean = txt.replace(/[()]/g," ").replace(/\s+/g," ").trim();
-  let items = [], m;
-  const r1 = /(\d+(?:[.,]\d+)?)\s*%\s*([а-яА-ЯёЁa-zA-Z./\-\s]+?)(?=\s*\d+(?:[.,]\d+)?\s*%|$|,|;|\/|\.|\n)/g;
-  while ((m = r1.exec(clean)) !== null) items.push({p:parseFloat(m[1].replace(",",".")), n:m[2].trim()});
-  if (!items.length) {
-    const r2 = /([а-яА-ЯёЁa-zA-Z./\-\s]+?)\s*(\d+(?:[.,]\d+)?)\s*%(?=$|,|;|\/|\.)/g;
-    while ((m = r2.exec(clean)) !== null) items.push({p:parseFloat(m[2].replace(",",".")), n:m[1].trim()});
+  const clean = txt.replace(/\u00A0/g, " ").replace(/[()]/g, " ").replace(/\s+/g, " ").trim();
+
+  // Разбиваем строку на отдельные сегменты перед каждым числом с % или по знакам препинания
+  // Например: "100% полиэстер" -> ["100% полиэстер"]
+  // "80% хлопок 20% п/э" -> ["80% хлопок", "20% п/э"]
+  const rawSegments = clean
+    .replace(/(\d+(?:[.,]\d+)?\s*%)/g, "|$1")
+    .split(/[|,;\/]+/)
+    .map(s => s.trim())
+    .filter(Boolean);
+
+  let items = [];
+  for (const seg of rawSegments) {
+    // Вариант А: "100% полиэстер"
+    let m = seg.match(/^(\d+(?:[.,]\d+)?)\s*%\s*(.+)$/);
+    if (m) {
+      items.push({ p: parseFloat(m[1].replace(",", ".")), n: m[2].replace(/\.+$/, "").trim() });
+      continue;
+    }
+    // Вариант Б: "хлопок 100%"
+    m = seg.match(/^(.+?)\s*(\d+(?:[.,]\d+)?)\s*%$/);
+    if (m) {
+      items.push({ p: parseFloat(m[2].replace(",", ".")), n: m[1].replace(/\.+$/, "").trim() });
+    }
   }
 
   if (!items.length) {
-    const parts = clean.split(/[,;\/]+/).map(s=>s.trim()).filter(Boolean);
-    const out=[], stds=[], warns=[];
+    const parts = clean.split(/[,;\/]+/).map(s => s.trim()).filter(Boolean);
+    const out = [], stds = [], warns = [];
     parts.forEach(pt => {
       const f = findMat(pt);
-      if (f.t==="FILL") { warns.push("Наполнитель не по 1833"); stds.push("FILL"); }
-      else if (f.t==="UNK") { out.push(f.g); warns.push("Не распознан"); }
+      if (f.t === "FILL") { warns.push("Наполнитель не по 1833"); stds.push("FILL"); }
+      else if (f.t === "UNK") { out.push(f.g); warns.push("Не распознан"); }
       else { out.push(f.g); stds.push(f.s); }
     });
-    return {txt:out.join(", "), stds, warns};
+    return { txt: out.join(", "), stds, warns };
   }
 
-  let parsed=[], stds=[], warns=[], rawSum=0, hasFill=false, hasUnk=false;
+  let parsed = [], stds = [], warns = [], hasFill = false, hasUnk = false;
   items.forEach(it => {
-    if (it.n.length<2) return;
+    if (it.n.length < 2) return;
     const f = findMat(it.n);
-    if (f.t==="FILL") { hasFill=true; stds.push("FILL"); return; }
-    if (f.t==="UNK") hasUnk=true; else stds.push(f.s);
-    parsed.push({p:it.p, g:f.g, t:f.t});
-    rawSum += it.p;
+    if (f.t === "FILL") { hasFill = true; stds.push("FILL"); return; }
+    if (f.t === "UNK") hasUnk = true; else stds.push(f.s);
+    parsed.push({ p: it.p, g: f.g, t: f.t });
   });
 
-  // 1. Натуральные растительные: если >= 2 видов -> объединяем в "натуральные волокна"
-  const nat = parsed.filter(x=>x.t==="NAT");
-  // 2. Искусственные: ВСЕГДА объединяем в "искусственные волокна" (даже если 1 вид: модал, лиоцелл, вискоза)
-  const art = parsed.filter(x=>x.t==="ART");
-  // 3. Остальные (шерсть, шёлк, синтетика, кожа)
-  const rest = parsed.filter(x=>x.t!=="NAT" && x.t!=="ART");
+  const nat = parsed.filter(x => x.t === "NAT");
+  const art = parsed.filter(x => x.t === "ART");
+  const rest = parsed.filter(x => x.t !== "NAT" && x.t !== "ART");
 
   let grouped = [];
   if (nat.length >= 2) {
-    grouped.push({ p: nat.reduce((a,b)=>a+b.p, 0), g: "натуральные волокна" });
+    grouped.push({ p: nat.reduce((a, b) => a + b.p, 0), g: "натуральные волокна" });
   } else {
     grouped.push(...nat.map(x => ({ p: x.p, g: x.g })));
   }
 
   if (art.length >= 1) {
-    grouped.push({ p: art.reduce((a,b)=>a+b.p, 0), g: "искусственные волокна" });
+    grouped.push({ p: art.reduce((a, b) => a + b.p, 0), g: "искусственные волокна" });
   }
 
   grouped.push(...rest.map(x => ({ p: x.p, g: x.g })));
 
-  // Округляем до целых так, чтобы сумма была ровно 100%
   let roundedItems = roundTo100(grouped);
+  roundedItems.sort((a, b) => b.p - a.p);
 
-  // Сортируем по убыванию массовой доли
-  roundedItems.sort((a,b) => b.p - a.p);
-
-  // Формируем строку БЕЗ ПРОБЕЛА перед % ("100% хлопок")
   const str = roundedItems.map(x => `${x.p}% ${x.g}`).join(", ");
-  const finalSum = roundedItems.reduce((a,b) => a + b.p, 0);
+  const finalSum = roundedItems.reduce((a, b) => a + b.p, 0);
 
   if (hasFill) warns.push("Пух/наполнитель не по 1833");
   if (finalSum !== 100 && roundedItems.length) warns.push(`Сумма ${finalSum}%`);
   if (hasUnk) warns.push("Неизвестный материал");
 
-  return {txt:str, stds, warns};
+  return { txt: str, stds, warns };
 }
-
 function parseDesc(desc) {
   if (!desc || !desc.trim()) return {gost:"", upd:desc||"", std:"", st:"Пусто", ok:null};
 
