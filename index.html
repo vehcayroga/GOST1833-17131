@@ -2,31 +2,38 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<title>ГОСТ 1833 / 17131</title>
+<title>Редактор ГОСТ ИСО 1833 / ГОСТ Р ИСО 17131</title>
 <style>
-body{font-family:sans-serif;background:#f4f6f9;margin:0;padding:16px;color:#1e293b}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:#f4f6f9;margin:0;padding:16px;color:#1e293b}
 .top{display:flex;justify-content:space-between;align-items:center;background:#fff;padding:12px 16px;border-radius:8px;margin-bottom:12px;border:1px solid #cbd5e1;flex-wrap:wrap;gap:8px}
-.grid{display:grid;grid-template-columns:1fr 1.4fr;gap:12px}
-@media(max-width:900px){.grid{grid-template-columns:1fr}}
-.box{background:#fff;border:1px solid #cbd5e1;border-radius:8px;display:flex;flex-direction:column;height:78vh}
+.grid{display:grid;grid-template-columns:1fr 1.45fr;gap:12px}
+@media(max-width:960px){.grid{grid-template-columns:1fr}}
+.box{background:#fff;border:1px solid #cbd5e1;border-radius:8px;display:flex;flex-direction:column;height:80vh}
 .head{padding:10px 14px;background:#f8fafc;border-bottom:1px solid #cbd5e1;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;font-weight:700}
-textarea{flex:1;border:0;padding:12px;font-family:monospace;font-size:12px;resize:none;outline:none}
+textarea{flex:1;border:0;padding:12px;font-family:Consolas,Monaco,monospace;font-size:12px;line-height:1.45;resize:none;outline:none}
 .wrap{flex:1;overflow:auto}
 table{width:100%;border-collapse:collapse;font-size:12px}
-th,td{padding:7px 9px;border-bottom:1px solid #e2e8f0;text-align:left;vertical-align:top}
-th{background:#f1f5f9;position:sticky;top:0}
+th,td{padding:8px 10px;border-bottom:1px solid #e2e8f0;text-align:left;vertical-align:top}
+th{background:#f1f5f9;position:sticky;top:0;z-index:2}
 button{padding:6px 11px;border-radius:6px;border:1px solid #cbd5e1;background:#fff;cursor:pointer;font-size:12px;font-weight:600}
+button:hover{background:#f1f5f9}
 button.pri{background:#4f46e5;color:#fff;border-color:#4f46e5}
-.ok{background:#dcfce7;color:#166534;padding:2px 6px;border-radius:4px;font-weight:600}
-.warn{background:#fef3c7;color:#92400e;padding:2px 6px;border-radius:4px;font-weight:600}
+button.pri:hover{background:#4338ca}
+.ok{background:#dcfce7;color:#166534;padding:2px 7px;border-radius:4px;font-weight:600;display:inline-block}
+.warn{background:#fef3c7;color:#92400e;padding:2px 7px;border-radius:4px;font-weight:600;display:inline-block}
+.edit{outline:none;padding:2px 4px;border-radius:4px}
+.edit:focus{background:#eef2ff;box-shadow:0 0 0 1px #6366f1}
 </style>
 </head>
 <body>
 
 <div class="top">
-  <div><strong>Редактор ГОСТ ИСО 1833 / ГОСТ Р ИСО 17131</strong></div>
-  <div style="display:flex;gap:8px;align-items:center;font-size:13px">
-    <button class="pri" onclick="demo()">Тестовый пример</button>
+  <div>
+    <strong>Редактор составов по ГОСТ ИСО 1833 / ГОСТ Р ИСО 17131</strong>
+    <div style="font-size:11px;color:#64748b;margin-top:2px">Округление до целых (100%) • Без пробела перед % • Искусственные и смесовые натуральные объединяются</div>
+  </div>
+  <div style="display:flex;gap:8px;align-items:center;font-size:13px;flex-wrap:wrap">
+    <button class="pri" onclick="demo()">Тест по всем пунктам</button>
     <button onclick="document.getElementById('in').value='';run()">Очистить</button>
     <span>Строк: <b id="cAll">0</b> | ОК: <b id="cOk">0</b> | Проверить: <b id="cWarn">0</b></span>
   </div>
@@ -37,13 +44,13 @@ button.pri{background:#4f46e5;color:#fff;border-color:#4f46e5}
     <div class="head">
       <span>1. Вставьте строки из Google Таблицы (Ctrl+V)</span>
     </div>
-    <textarea id="in" oninput="run()" onchange="run()" placeholder="Вставьте сюда скопированные строки..."></textarea>
+    <textarea id="in" oninput="run()" onchange="run()" placeholder="Вставьте сюда скопированные строки из Google Таблиц..."></textarea>
   </div>
 
   <div class="box">
     <div class="head">
-      <span>2. Результат по ГОСТ</span>
-      <div style="display:flex;gap:6px">
+      <span>2. Результат по ГОСТ (можно править кликом)</span>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
         <button class="pri" onclick="cp('full')">Копировать всю строку</button>
         <button onclick="cp('desc')">Только описание</button>
         <button onclick="cp('comp')">Только состав</button>
@@ -51,58 +58,109 @@ button.pri{background:#4f46e5;color:#fff;border-color:#4f46e5}
     </div>
     <div class="wrap">
       <table>
-        <thead><tr><th>ID</th><th>Состав по ГОСТ</th><th>Стандарт</th><th>Статус</th></tr></thead>
-        <tbody id="tb"><tr><td colspan="4" style="text-align:center;padding:40px;color:#94a3b8">Вставьте данные слева</td></tr></tbody>
+        <thead><tr><th style="width:60px">ID</th><th>Состав по ГОСТ</th><th style="width:135px">Стандарт</th><th style="width:155px">Статус</th></tr></thead>
+        <tbody id="tb"><tr><td colspan="4" style="text-align:center;padding:50px;color:#94a3b8">Вставьте данные слева или нажмите «Тест по всем пунктам»</td></tr></tbody>
       </table>
     </div>
   </div>
 </div>
 
 <script>
+// Классификация волокон:
+// NAT  - натуральные растительные: 1 вид -> точное название ("хлопок", "лён"), 2+ видов в слое -> суммируются в "натуральные волокна"
+// ART  - искусственные (вискоза, модал, лиоцелл, тенсел, район, ацетат и т.д.): ВСЕГДА переводятся в "искусственные волокна" и суммируются
+// IND  - химически разделимые (шерсть, шёлк, полиэстер, полиамид, эластан, акрил и т.д.)
+// LTH  - кожа и мех (ГОСТ Р ИСО 17131)
+// FILL - наполнители и утеплители (исключаются из ГОСТ ИСО 1833)
+// OTH  - нетекстильные материалы
+
 const DIC = [
-  {a:["х/б","хб","хлопок","хлопка","хлопковый","коттон","cotton"],g:"хлопок",s:"1833",t:"NAT"},
-  {a:["лен","лён","льна","льняной","linen"],g:"лён",s:"1833",t:"NAT"},
-  {a:["крапива","крапивы","рами","ramie"],g:"рами",s:"1833",t:"NAT"},
-  {a:["бамбук","бамбука","bamboo"],g:"бамбук",s:"1833",t:"NAT"},
-  {a:["конопля","пенька","hemp"],g:"пенька",s:"1833",t:"NAT"},
-  {a:["джут","jute"],g:"джут",s:"1833",t:"NAT"},
-  {a:["вискоза","вискозы","виск","вискозное волокно","viscose"],g:"вискоза",s:"1833",t:"ART"},
-  {a:["модал","модала","modal"],g:"модал",s:"1833",t:"ART"},
-  {a:["лиоцелл","тенсел","тенсель","tencel","lyocell"],g:"лиоцелл",s:"1833",t:"ART"},
-  {a:["район","района","rayon"],g:"район",s:"1833",t:"ART"},
-  {a:["ацетат","acetate"],g:"ацетат",s:"1833",t:"ART"},
-  {a:["шерсть","шерсти","wool","меринос"],g:"шерсть",s:"1833",t:"IND"},
+  // Натуральные растительные
+  {a:["х/б","хб","хлопок","хлопка","хлопковый","хлопчатобумажный","коттон","cotton"],g:"хлопок",s:"1833",t:"NAT"},
+  {a:["лен","лён","льна","льняной","linen","flax"],g:"лён",s:"1833",t:"NAT"},
+  {a:["крапива","крапивы","рами","ramie","nettle"],g:"рами",s:"1833",t:"NAT"},
+  {a:["бамбук","бамбука","бамбуковое волокно","bamboo"],g:"бамбук",s:"1833",t:"NAT"},
+  {a:["конопля","конопли","пенька","пеньки","hemp"],g:"пенька",s:"1833",t:"NAT"},
+  {a:["джут","джута","jute"],g:"джут",s:"1833",t:"NAT"},
+  {a:["натуральные волокна","нат. волокна","натуральное волокно"],g:"натуральные волокна",s:"1833",t:"NAT"},
+
+  // Искусственные волокна (всегда переводятся в "искусственные волокна")
+  {a:["вискоза","вискозы","виск","вискозное волокно","вискозный","viscose"],g:"искусственные волокна",s:"1833",t:"ART"},
+  {a:["модал","модала","modal"],g:"искусственные волокна",s:"1833",t:"ART"},
+  {a:["лиоцелл","лиоцелла","тенсел","тенсель","тенселя","tencel","lyocell"],g:"искусственные волокна",s:"1833",t:"ART"},
+  {a:["район","района","rayon"],g:"искусственные волокна",s:"1833",t:"ART"},
+  {a:["купро","cupro"],g:"искусственные волокна",s:"1833",t:"ART"},
+  {a:["ацетат","ацетата","acetate"],g:"искусственные волокна",s:"1833",t:"ART"},
+  {a:["триацетат","триацетата","triacetate"],g:"искусственные волокна",s:"1833",t:"ART"},
+  {a:["искусственные волокна","искусственное волокно","иск. волокна"],g:"искусственные волокна",s:"1833",t:"ART"},
+
+  // Натуральные животные (индивидуально)
+  {a:["шерсть","шерсти","шерстяной","wool","меринос","овчина"],g:"шерсть",s:"1833",t:"IND"},
   {a:["кашемир","кашемира","cashmere"],g:"кашемир",s:"1833",t:"IND"},
-  {a:["шелк","шёлк","шелка","шёлка","silk"],g:"шёлк",s:"1833",t:"IND"},
-  {a:["ангора","ангоры"],g:"ангора",s:"1833",t:"IND"},
-  {a:["мохер","мохера"],g:"мохер",s:"1833",t:"IND"},
-  {a:["п/э","пэ","полиэстер","полиэстера","полиэфир","лавсан","polyester"],g:"полиэстер",s:"1833",t:"IND"},
+  {a:["шелк","шёлк","шелка","шёлка","шелковый","шёлковый","silk"],g:"шёлк",s:"1833",t:"IND"},
+  {a:["ангора","ангоры","angora"],g:"ангора",s:"1833",t:"IND"},
+  {a:["мохер","мохера","mohair"],g:"мохер",s:"1833",t:"IND"},
+  {a:["альпака","альпаки","alpaca"],g:"альпака",s:"1833",t:"IND"},
+
+  // Синтетические (индивидуально)
+  {a:["п/э","пэ","полиэстер","полиэстера","полиэфир","полиэфирное волокно","лавсан","polyester","pes"],g:"полиэстер",s:"1833",t:"IND"},
   {a:["п/а","па","полиамид","полиамида","нейлон","капрон","polyamide","nylon"],g:"полиамид",s:"1833",t:"IND"},
-  {a:["эластан","эластана","лайкра","спандекс","elastane","lycra","spandex"],g:"эластан",s:"1833",t:"IND"},
-  {a:["акрил","акрила","пан","acrylic"],g:"акрил",s:"1833",t:"IND"},
-  {a:["полипропилен","пп"],g:"полипропилен",s:"1833",t:"IND"},
-  {a:["полиуретан","пу"],g:"полиуретан",s:"1833",t:"IND"},
+  {a:["эластан","эластана","лайкра","спандекс","elastane","lycra","spandex","ea"],g:"эластан",s:"1833",t:"IND"},
+  {a:["акрил","акрила","пан","полиакрилонитрил","acrylic","pan"],g:"акрил",s:"1833",t:"IND"},
+  {a:["полипропилен","пп","polypropylene","pp"],g:"полипропилен",s:"1833",t:"IND"},
+  {a:["полиуретан","пу","polyurethane","pu"],g:"полиуретан",s:"1833",t:"IND"},
+
+  // Наполнители и утеплители (не относятся к ГОСТ ИСО 1833)
   {a:["пух","гусиный пух","утиный пух","пуха","перо","пера","синтепон","синтепух","холлофайбер","ватин"],g:"наполнитель",s:"FILL",t:"FILL"},
+
+  // Кожа и мех (ГОСТ Р ИСО 17131)
   {a:["нат. кожа","нат кожа","натуральная кожа","кожа нат","кожа нат.","кожа","leather"],g:"натуральная кожа",s:"17131",t:"LTH"},
-  {a:["спилок"],g:"спилок",s:"17131",t:"LTH"},
-  {a:["иск. кожа","иск кожа","искусственная кожа","экокожа","эко-кожа","кожзам"],g:"искусственная кожа",s:"17131",t:"LTH"},
-  {a:["замша"],g:"замша (натуральная кожа)",s:"17131",t:"LTH"},
-  {a:["нубук"],g:"нубук (натуральная кожа)",s:"17131",t:"LTH"},
+  {a:["спилок","split"],g:"спилок",s:"17131",t:"LTH"},
+  {a:["иск. кожа","иск кожа","искусственная кожа","экокожа","эко-кожа","кожзам","faux leather"],g:"искусственная кожа",s:"17131",t:"LTH"},
+  {a:["замша","suede"],g:"замша (натуральная кожа)",s:"17131",t:"LTH"},
+  {a:["нубук","nubuck"],g:"нубук (натуральная кожа)",s:"17131",t:"LTH"},
   {a:["нат. мех","натуральный мех","мех нат"],g:"натуральный мех",s:"17131",t:"LTH"},
   {a:["иск. мех","искусственный мех","мех иск"],g:"искусственный мех",s:"17131",t:"LTH"},
+
+  // Нетекстильные
   {a:["первичная целлюлоза","чистая целлюлоза","целлюлоза"],g:"целлюлоза",s:"OTH",t:"OTH"},
   {a:["abs пластик","abs-пластик","абс-пластик","пластик"],g:"АБС-пластик",s:"OTH",t:"OTH"},
   {a:["железо","сталь","резина"],g:"нетекстиль",s:"OTH",t:"OTH"}
 ];
+
 const FAB = ["сатин","бязь","поплин","кулирка","футер","трикотаж","джинса","деним","атлас","шифон","велюр","флис"];
 let rowsData = [];
 
 function findMat(raw) {
   let c = raw.toLowerCase().replace(/[(),;–—-]+/g," ").replace(/\s+/g," ").trim();
-  FAB.forEach(f => { if(c!==f) c = c.replace(new RegExp("(^|\\s)"+f+"(\\s|$)","g")," ").trim(); });
+  FAB.forEach(f => { if(c!==f) c = c.replace(new RegExp("(^|\\s)"+f+"(\\s|$)","g")," ").replace(/\s+/g," ").trim(); });
   for (const r of DIC) if (r.a.includes(c)) return r;
   for (const r of DIC) for (const al of r.a) if ((" "+c+" ").includes(" "+al+" ")) return r;
   return {g:"[НЕИЗВЕСТНО: "+c+"]",s:"UNK",t:"UNK"};
+}
+
+// Округление до целых методом наибольшего остатка (метод Гамильтона) с сохранением точной суммы 100%
+function roundTo100(items) {
+  const rawSum = items.reduce((acc, x) => acc + x.p, 0);
+  // Округляем только если исходная сумма близка к 100% (например, 99.9 - 100.1)
+  if (Math.abs(rawSum - 100) > 0.5) {
+    return items.map(x => ({ ...x, p: Math.round(x.p) }));
+  }
+  const floored = items.map((x, idx) => {
+    const fl = Math.floor(x.p);
+    return { idx, fl, rem: x.p - fl };
+  });
+  let currentSum = floored.reduce((acc, x) => acc + x.fl, 0);
+  let diff = 100 - currentSum;
+
+  // Сортируем по величине дробного остатка по убыванию, чтобы распределить недостающие единицы
+  const byRem = [...floored].sort((a, b) => b.rem - a.rem);
+  for (let i = 0; i < diff && i < byRem.length; i++) {
+    byRem[i].fl += 1;
+  }
+  const resultMap = {};
+  byRem.forEach(x => { resultMap[x.idx] = x.fl; });
+  return items.map((x, idx) => ({ ...x, p: resultMap[idx] }));
 }
 
 function parseChunk(txt) {
@@ -114,6 +172,7 @@ function parseChunk(txt) {
     const r2 = /([а-яА-ЯёЁa-zA-Z./\-\s]+?)\s*(\d+(?:[.,]\d+)?)\s*%(?=$|,|;|\/|\.)/g;
     while ((m = r2.exec(clean)) !== null) items.push({p:parseFloat(m[2].replace(",",".")), n:m[1].trim()});
   }
+
   if (!items.length) {
     const parts = clean.split(/[,;\/]+/).map(s=>s.trim()).filter(Boolean);
     const out=[], stds=[], warns=[];
@@ -125,62 +184,122 @@ function parseChunk(txt) {
     });
     return {txt:out.join(", "), stds, warns};
   }
-  let parsed=[], stds=[], warns=[], sum=0, hasFill=false, hasUnk=false;
+
+  let parsed=[], stds=[], warns=[], rawSum=0, hasFill=false, hasUnk=false;
   items.forEach(it => {
     if (it.n.length<2) return;
     const f = findMat(it.n);
     if (f.t==="FILL") { hasFill=true; stds.push("FILL"); return; }
     if (f.t==="UNK") hasUnk=true; else stds.push(f.s);
     parsed.push({p:it.p, g:f.g, t:f.t});
-    sum += it.p;
+    rawSum += it.p;
   });
-  const nat = parsed.filter(x=>x.t==="NAT"), art = parsed.filter(x=>x.t==="ART"), rest = parsed.filter(x=>x.t!=="NAT"&&x.t!=="ART");
-  let fin = [];
-  if (nat.length>=2) fin.push({p:Math.round(nat.reduce((a,b)=>a+b.p,0)*100)/100, g:"натуральные волокна"}); else fin.push(...nat);
-  if (art.length>=2) fin.push({p:Math.round(art.reduce((a,b)=>a+b.p,0)*100)/100, g:"искусственные волокна"}); else fin.push(...art);
-  fin.push(...rest);
-  fin.sort((a,b)=>b.p-a.p);
-  const str = fin.map(x => (x.p%1===0?x.p:String(x.p).replace(".",","))+" % "+x.g).join(", ");
+
+  // 1. Натуральные растительные: если >= 2 видов -> объединяем в "натуральные волокна"
+  const nat = parsed.filter(x=>x.t==="NAT");
+  // 2. Искусственные: ВСЕГДА объединяем в "искусственные волокна" (даже если 1 вид: модал, лиоцелл, вискоза)
+  const art = parsed.filter(x=>x.t==="ART");
+  // 3. Остальные (шерсть, шёлк, синтетика, кожа)
+  const rest = parsed.filter(x=>x.t!=="NAT" && x.t!=="ART");
+
+  let grouped = [];
+  if (nat.length >= 2) {
+    grouped.push({ p: nat.reduce((a,b)=>a+b.p, 0), g: "натуральные волокна" });
+  } else {
+    grouped.push(...nat.map(x => ({ p: x.p, g: x.g })));
+  }
+
+  if (art.length >= 1) {
+    grouped.push({ p: art.reduce((a,b)=>a+b.p, 0), g: "искусственные волокна" });
+  }
+
+  grouped.push(...rest.map(x => ({ p: x.p, g: x.g })));
+
+  // Округляем до целых так, чтобы сумма была ровно 100%
+  let roundedItems = roundTo100(grouped);
+
+  // Сортируем по убыванию массовой доли
+  roundedItems.sort((a,b) => b.p - a.p);
+
+  // Формируем строку БЕЗ ПРОБЕЛА перед % ("100% хлопок")
+  const str = roundedItems.map(x => `${x.p}% ${x.g}`).join(", ");
+  const finalSum = roundedItems.reduce((a,b) => a + b.p, 0);
+
   if (hasFill) warns.push("Пух/наполнитель не по 1833");
-  if (Math.round(sum*100)/100 !== 100 && parsed.length) warns.push("Сумма "+Math.round(sum*100)/100+"%");
+  if (finalSum !== 100 && roundedItems.length) warns.push(`Сумма ${finalSum}%`);
   if (hasUnk) warns.push("Неизвестный материал");
+
   return {txt:str, stds, warns};
 }
 
 function parseDesc(desc) {
   if (!desc || !desc.trim()) return {gost:"", upd:desc||"", std:"", st:"Пусто", ok:null};
-  const kw = desc.match(/(состав(?:\s+сырья(?:\s+по\s+маркировке)?)?|материал)\s*[:\-–—]?\s*/i);
-  if (!kw) return {gost:"—", upd:desc, std:"—", st:"Нет слова состав", ok:false};
-  const tail = desc.slice(kw.index + kw[0].length);
+
+  // Ищем либо слово "состав" / "материал", либо прямое начало слоёв ("верх:", "подкладка:", "ткань 1:") если слова "состав" нет
+  const kw = desc.match(/(?:состав(?:\s+сырья(?:\s+по\s+маркировке)?)?(?!\s*\d)|материал)\s*[:\-–—]?\s*/i);
+  const directLayerStart = desc.match(/(?:^|[\s.,;])(?=(?:состав\s*\d+|ткань\s*\d+|ткань\s+верха|верх(?:\s*\(чехол\))?|подкладка|подклад|основная\s+ткань)\s*[:\-–—])/i);
+
+  let startIdx = -1;
+  let hasExplicitKw = false;
+
+  if (kw && (!directLayerStart || kw.index <= directLayerStart.index + 1)) {
+    startIdx = kw.index + kw[0].length;
+    hasExplicitKw = true;
+  } else if (directLayerStart) {
+    startIdx = directLayerStart.index + (directLayerStart[0].length || 0);
+  } else {
+    return {gost:"—", upd:desc, std:"—", st:"Не найден состав", ok:false};
+  }
+
+  const tail = desc.slice(startIdx);
   const stop = tail.match(/(?:\.\s*|\,\s*|\;\s*|\s+)(?=(?:размер|цвет|возрастная\s+группа|упаковка|плотность|артикул|модель|торговая\s+марка)\b)/i);
   const block = stop ? tail.slice(0, stop.index) : tail;
   const after = stop ? tail.slice(stop.index) : "";
-  const lRe = /(ткань\s+верха|верх(?:\s*\(чехол\))?|подкладка|подклад|утеплитель|наполнитель|состав\s*1|состав\s*2|основная\s+ткань)\s*[:\-–—]?\s*/gi;
+
+  // Разбиваем на слои (включая Состав 1, Состав 2, Ткань 1, Ткань 2, Верх, Подкладка и т.д.)
+  const lRe = /(состав\s*\d+|ткань\s*\d+|ткань\s+верха|верх(?:\s*\(чехол\))?|подкладка|подклад|утеплитель|наполнитель|основная\s+ткань)\s*[:\-–—]?\s*/gi;
   const layers = [...block.matchAll(lRe)];
+
   let out="", stds=new Set(), warns=[];
   if (layers.length) {
     let res=[];
     for (let i=0; i<layers.length; i++) {
-      let lbl = layers[i][1].toLowerCase().trim();
+      let lbl = layers[i][1].toLowerCase().replace(/\s+/g, " ").trim();
       if (lbl.startsWith("утеплитель") || lbl.startsWith("наполнитель")) continue;
-      if (lbl.startsWith("подклад")) lbl="подкладка";
-      if (lbl.startsWith("верх") || lbl==="ткань верха") lbl="верх";
-      const chunk = block.slice(layers[i].index+layers[i][0].length, layers[i+1]?layers[i+1].index:block.length).replace(/[,;.\s]+$/,"").trim();
+      if (lbl.startsWith("подклад")) lbl = "подкладка";
+      if (lbl.startsWith("верх") || lbl === "ткань верха") lbl = "верх";
+
+      const chunk = block.slice(layers[i].index + layers[i][0].length, layers[i+1] ? layers[i+1].index : block.length)
+        .replace(/[,;.\s]+$/,"").trim();
       const p = parseChunk(chunk);
-      p.stds.forEach(s=>stds.add(s));
-      p.warns.forEach(w=>warns.push(lbl+": "+w));
-      if (p.txt) res.push(lbl+": "+p.txt);
+      p.stds.forEach(s => stds.add(s));
+      p.warns.forEach(w => warns.push(`${lbl}: ${w}`));
+      if (p.txt) res.push(`${lbl}: ${p.txt}`);
     }
     out = res.join("; ");
   } else {
     const p = parseChunk(block.replace(/[,;.\s]+$/,"").trim());
-    p.stds.forEach(s=>stds.add(s));
+    p.stds.forEach(s => stds.add(s));
     warns = p.warns;
     out = p.txt;
   }
-  const pref = kw[1].toLowerCase().startsWith("материал") ? "материал: " : "состав: ";
-  const upd = out ? desc.slice(0, kw.index) + pref + out + after : desc;
-  let std = stds.has("17131")&&stds.has("1833") ? "ГОСТ 1833 + 17131" : stds.has("17131") ? "ГОСТ Р ИСО 17131" : stds.has("1833") ? "ГОСТ ИСО 1833" : stds.has("FILL") ? "Наполнитель (не 1833)" : stds.has("OTH") ? "Нетекстиль" : "—";
+
+  let upd = desc;
+  if (out) {
+    if (hasExplicitKw) {
+      const pref = kw[0].toLowerCase().startsWith("материал") ? "материал: " : "состав: ";
+      upd = desc.slice(0, kw.index) + pref + out + after;
+    } else {
+      upd = desc.slice(0, startIdx) + out + after;
+    }
+  }
+
+  let std = stds.has("17131")&&stds.has("1833") ? "ГОСТ 1833 + 17131"
+    : stds.has("17131") ? "ГОСТ Р ИСО 17131"
+    : stds.has("1833") ? "ГОСТ ИСО 1833"
+    : stds.has("FILL") ? "Наполнитель (не 1833)"
+    : stds.has("OTH") ? "Нетекстиль" : "—";
+
   return {gost:out||"—", upd, std, st:warns.length?warns.join("; "):"ОК", ok:warns.length===0};
 }
 
@@ -188,7 +307,7 @@ function run() {
   const raw = document.getElementById("in").value;
   const tb = document.getElementById("tb");
   if (!raw.trim()) {
-    rowsData=[]; tb.innerHTML='<tr><td colspan="4" style="text-align:center;padding:40px;color:#94a3b8">Вставьте данные слева</td></tr>';
+    rowsData=[]; tb.innerHTML='<tr><td colspan="4" style="text-align:center;padding:50px;color:#94a3b8">Вставьте данные слева или нажмите «Тест по всем пунктам»</td></tr>';
     document.getElementById("cAll").textContent="0"; document.getElementById("cOk").textContent="0"; document.getElementById("cWarn").textContent="0";
     return;
   }
@@ -205,15 +324,24 @@ function run() {
     if (cols.length>1) cols.forEach((c,i)=>{ if(c.trim().length>maxL){maxL=c.trim().length;dIdx=i;} });
     const id = cols.length>1 ? cols[0].trim() : (idx+1);
     const r = parseDesc(cols[dIdx]||"");
-    rowsData.push({cols, dIdx, upd:r.upd, gost:r.gost});
+    rowsData.push({cols, dIdx, rawDesc:cols[dIdx]||"", upd:r.upd, gost:r.gost});
     if (r.ok!==null) { all++; if(r.ok) ok++; else warn++; }
     const b = r.ok===null ? "Пусто" : r.ok ? `<span class="ok">${r.st}</span>` : `<span class="warn">${r.st}</span>`;
-    html.push(`<tr><td>${id}</td><td><b>${r.gost}</b></td><td>${r.std}</td><td>${b}</td></tr>`);
+    html.push(`<tr><td>${id}</td><td><div class="edit" contenteditable="true" onblur="editCell(${idx}, this.innerText)"><b>${r.gost}</b></div></td><td>${r.std}</td><td>${b}</td></tr>`);
   });
   tb.innerHTML = html.join("");
   document.getElementById("cAll").textContent = all;
   document.getElementById("cOk").textContent = ok;
   document.getElementById("cWarn").textContent = warn;
+}
+
+function editCell(idx, newTxt) {
+  const r = rowsData[idx];
+  if (!r) return;
+  const val = newTxt.trim();
+  if (val === r.gost) return;
+  r.gost = val;
+  r.upd = r.upd.replace(r.gost, val);
 }
 
 function cp(m) {
@@ -222,14 +350,16 @@ function cp(m) {
     if (m==="full") { const c=[...r.cols]; c[r.dIdx]=r.upd; return c.join("\t"); }
     return m==="desc" ? r.upd : r.gost;
   }).join("\n");
-  navigator.clipboard.writeText(txt).then(()=>alert("Скопировано! Нажмите Ctrl+V в Google Таблице"));
+  navigator.clipboard.writeText(txt).then(()=>alert("Скопировано! Вставьте обратно в Google Таблицу (Ctrl+V)"));
 }
 
 function demo() {
   document.getElementById("in").value = [
-    "31755\t\tНужен протокол\tПодушка. состав: верх (чехол) – сатин (хлопок 100%) Наполнитель - 70% гусиный пух, 30% перо",
-    "32685\t\tНужен протокол\tбрюки, состав: 70% хлопок, 28% лен, 2% эластана, размер: 98",
-    "32651\t\tНужен протокол\tБрюки. Состав: 65% тенсель, 22% хлопок, 13% лен. Размер: 38"
+    "32703\t\tНужен протокол\tжакет женский торговая марка: SANI BLUE, артикул: 9556. Состав 1: 100% полиэстер. Состав 2: 100% хлопок. Размер: 36",
+    "32839\t\tНужен протокол\tбюстгальтеры, с маркировкой «IZAFA», артикул IM045, состав: 49,2% хлопок, 46,2% вискоза, 4,6% эластан",
+    "32835\t\tНужен протокол\tбюстгальтеры, состав: верх- 92% вискоза, 8% эластан, подкладка - 88,8% модал, 9,5% эластан, 1,7% шелк",
+    "32651\t\tНужен протокол\tБрюки женские, Состав: 65% тенсель, 22% хлопок, 13% лен. Размер: 38",
+    "32999\t\tНужен протокол\tКуртка демисезонная, верх: 100% полиамид, подкладка: 50% модал, 50% лиоцелл, размер: 46"
   ].join("\n");
   run();
 }
